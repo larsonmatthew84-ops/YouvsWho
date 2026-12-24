@@ -3,1698 +3,1939 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>You vs. Who? — Rivals Party Game</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <title>Cornhole (Bags) — Local & Online Multiplayer</title>
   <style>
     :root {
-      --bg-dark: #0d101b;
-      --bg-card: #171b2e;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --rose: #ef4444;
+      --bg-grass-1: #2f6f36;
+      --bg-grass-2: #28602e;
+      --p1-color: #2563eb;
+      --p1-dark: #1d4ed8;
+      --p1-light: #93c5fd;
+      --p2-color: #dc2626;
+      --p2-dark: #b91c1c;
+      --p2-light: #fca5a5;
+      --wood-light: #deb887;
+      --wood-mid: #c89d66;
+      --wood-dark: #8b5e34;
+      --panel-bg: rgba(17, 24, 39, 0.88);
+      --text-light: #f9fafb;
+      --gold: #f59e0b;
     }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     html, body {
-      background-color: var(--bg-dark);
-      color: #f8fafc;
-      font-family: 'Inter', sans-serif;
-      overscroll-behavior-y: none;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-grass-1);
+      color: var(--text-light);
+      touch-action: none;
     }
-    .font-display {
-      font-family: 'Space Grotesk', 'Inter', sans-serif;
-    }
-    .bg-grid {
-      background-image: radial-gradient(rgba(245, 158, 11, 0.08) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .btn-tactile {
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
-    }
-    .btn-tactile:active:not(:disabled) {
-      transform: translateY(3px);
-    }
-    .perspective-1000 {
-      perspective: 1200px;
-    }
-    .flip-card-inner {
+
+    #app {
       position: relative;
       width: 100%;
-      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          var(--bg-grass-1) 0px,
+          var(--bg-grass-1) 48px,
+          var(--bg-grass-2) 48px,
+          var(--bg-grass-2) 96px
+        );
     }
-    .flip-card-inner.is-flipped {
-      transform: rotateY(180deg);
+
+    #table-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
     }
-    .flip-card-face {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+
+    #table-stage.flipped {
+      transform: rotate(180deg);
     }
-    .flip-card-back {
-      transform: rotateY(180deg);
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
     }
-    input[type="range"].conviction-slider {
+
+    canvas#gameCanvas:active {
+      cursor: grabbing;
+    }
+
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .score-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(6px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .score-card.active-p1 {
+      border-color: var(--p1-light);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.55);
+      transform: scale(1.04);
+    }
+
+    .score-card.active-p2 {
+      border-color: var(--p2-light);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+      transform: scale(1.04);
+    }
+
+    .player-badge {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .player-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .player-name {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .bags-row {
+      display: flex;
+      gap: 3px;
+      margin-top: 3px;
+    }
+
+    .bag-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      opacity: 0.22;
+      transition: opacity 0.2s ease;
+    }
+
+    .bag-dot.available {
+      opacity: 1;
+    }
+
+    .player-score {
+      font-size: 24px;
+      font-weight: 800;
+      min-width: 24px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .round-pill {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    #arch-toggle-btn {
+      position: absolute;
+      bottom: 16px;
+      left: 14px;
+      z-index: 15;
+      pointer-events: auto;
+      background: var(--panel-bg);
+      color: #fcd34d;
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+      transition: transform 0.12s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    #arch-toggle-btn.reg-arch {
+      border-color: #e5e7eb;
+      color: #f9fafb;
+    }
+
+    #arch-toggle-btn.high-arch {
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    #arch-toggle-btn:active {
+      transform: scale(0.94);
+    }
+
+    #hint-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f3f4f6;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9;
+      opacity: 0.92;
+      transition: opacity 0.25s ease;
+    }
+
+    #toast {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      padding: 12px 22px;
+      border-radius: 18px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 25;
+      color: #ffffff;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 20, 12, 0.74);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, #1f2937 0%, #111827 100%);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 26px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 390px;
+      max-height: 94vh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .logo-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 10px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--wood-light), var(--wood-dark));
+      border: 3px solid #6b4423;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .logo-hole {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2a1d12, #090604);
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-card h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 14px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .rules-list {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e5e7eb;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #4b5563;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .slider { background-color: #10b981; }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .slide-control, .target-score-control {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slide-badge {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+
+    .slide-range {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 16px;
-      border-radius: 9999px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #3b82f6 100%);
       outline: none;
-      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
-      border: 2px solid rgba(255,255,255,0.18);
+      cursor: pointer;
     }
-    input[type="range"].conviction-slider::-webkit-slider-thumb {
+
+    .slide-range::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
       background: #ffffff;
-      border: 4px solid #0f172a;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+      border: 3px solid #1f2937;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
       cursor: pointer;
     }
-    input[type="range"].conviction-slider::-moz-range-thumb {
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      background: #ffffff;
-      border: 4px solid #0f172a;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+
+    .slide-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #9ca3af;
+    }
+
+    .target-score-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .target-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #e5e7eb;
+      font-size: 12px;
+      font-weight: 800;
       cursor: pointer;
     }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+
+    .target-btn.active {
+      background: #10b981;
+      border-color: #6ee7b7;
+      color: #ffffff;
     }
-    .animate-pop {
-      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+    .target-custom-input, .text-input {
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      background: rgba(17, 24, 39, 0.85);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
     }
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
-      50% { box-shadow: 0 0 22px 4px rgba(245, 158, 11, 0.25); }
+
+    .target-custom-input { width: 58px; text-align: center; }
+    .text-input { width: 100%; user-select: text; -webkit-user-select: text; }
+    .text-input:focus, .target-custom-input:focus { border-color: #6ee7b7; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      box-shadow: 0 5px 0 #14532d, 0 10px 20px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
     }
-    .glow-amber {
-      animation: pulseGlow 2.1s infinite;
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 #14532d;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0d101b; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    .btn-blue { background: rgba(37, 99, 235, 0.28); border-color: rgba(147, 197, 253, 0.5); }
+    .btn-red { background: rgba(220, 38, 38, 0.28); border-color: rgba(252, 165, 165, 0.5); }
+
+    .room-code-box {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px dashed #6ee7b7;
+      border-radius: 14px;
+      padding: 10px;
+      margin: 8px 0 12px;
+      color: #6ee7b7;
+    }
+
+    .player-list {
+      text-align: left;
+      margin: 10px 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .team-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .team-btn.t1 { background: var(--p1-color); }
+    .team-btn.t2 { background: var(--p2-color); }
+
+    .status-msg {
+      font-size: 12px;
+      color: #fcd34d;
+      margin: 6px 0;
+      min-height: 16px;
+    }
+
+    .winner-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .final-scores {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin: 16px 0 22px;
+    }
+
+    .final-score-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px 20px;
+      min-width: 100px;
+    }
+
+    .final-score-box .num { font-size: 32px; font-weight: 900; }
   </style>
 </head>
-<body class="bg-grid min-h-screen flex flex-col justify-between">
+<body>
+  <div id="app">
+    <div id="table-stage">
+      <div id="hud">
+        <div id="card-p1" class="score-card active-p1">
+          <div class="player-badge" style="background: var(--p1-color);"></div>
+          <div class="player-info">
+            <span class="player-name" id="name-p1" style="color: var(--p1-light);">P1 Blue</span>
+            <div class="bags-row" id="bags-p1">
+              <span class="bag-dot available" style="background: var(--p1-color);"></span>
+              <span class="bag-dot available" style="background: var(--p1-color);"></span>
+              <span class="bag-dot available" style="background: var(--p1-color);"></span>
+              <span class="bag-dot available" style="background: var(--p1-color);"></span>
+            </div>
+          </div>
+          <div class="player-score" id="score-p1">0</div>
+        </div>
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[#0d101b]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
-    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-display font-black text-sm shadow-lg shadow-amber-500/20 shrink-0">VW</span>
-        <div class="truncate">
-          <h1 class="font-display font-bold text-sm sm:text-base tracking-tight leading-none text-white">YOU vs. <span class="text-amber-400">WHO?</span></h1>
-          <div id="header-room-badge" class="hidden text-[11px] font-bold text-amber-400 tracking-wider mt-0.5">ROOM: ----</div>
+        <div class="hud-center">
+          <div class="round-pill" id="round-pill">RND 1 • TO 11</div>
+          <div class="hud-actions">
+            <button id="mute-btn" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+            <button id="flip-btn" class="icon-btn" type="button" title="Manual Flip">↻</button>
+          </div>
+        </div>
+
+        <div id="card-p2" class="score-card">
+          <div class="player-score" id="score-p2">0</div>
+          <div class="player-info" style="align-items: flex-end;">
+            <span class="player-name" id="name-p2" style="color: var(--p2-light);">P2 Red</span>
+            <div class="bags-row" id="bags-p2">
+              <span class="bag-dot available" style="background: var(--p2-color);"></span>
+              <span class="bag-dot available" style="background: var(--p2-color);"></span>
+              <span class="bag-dot available" style="background: var(--p2-color);"></span>
+              <span class="bag-dot available" style="background: var(--p2-color);"></span>
+            </div>
+          </div>
+          <div class="player-badge" style="background: var(--p2-color);"></div>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-open-decks" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-400 border border-slate-700 transition">
-          Rivals Deck
-        </button>
-        <button id="btn-history" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
-          History (<span id="history-count">0</span>)
-        </button>
-        <button id="btn-mute" title="Toggle Sound" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" aria-label="Toggle sound">
-          <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
-          <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
-        </button>
+
+      <canvas id="gameCanvas"></canvas>
+
+      <button id="arch-toggle-btn" type="button" title="Tap to switch throw arch">Low Arch</button>
+      <div id="hint-banner">Swipe up on your bag to flick!</div>
+      <div id="toast"></div>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div id="start-overlay" class="modal-overlay visible">
+      <div class="modal-card">
+        <div class="logo-icon"><div class="logo-hole"></div></div>
+        <h1>Cornhole</h1>
+        <div class="subtitle">Local Table-Flip &amp; 4-Player Online</div>
+
+        <div class="rules-list">
+          <div>👆 <strong>Swipe &amp; flick</strong> upward to throw. Tap <strong>Arch</strong> to cycle Low / Reg / High.</div>
+          <div>🕳️ <strong>Hole:</strong> 3 pts &nbsp;|&nbsp; 🪵 <strong>Board:</strong> 1 pt</div>
+        </div>
+
+        <div class="toggle-row">
+          <span>Cancellation Scoring</span>
+          <label class="switch">
+            <input type="checkbox" id="cancel-scoring-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="target-score-control">
+          <div class="slide-header" style="margin-bottom: 0;">
+            <span>Play To (Target Score)</span>
+            <span id="target-score-label" class="slide-badge">11 pts</span>
+          </div>
+          <div class="target-score-row">
+            <button type="button" class="target-btn active" data-target="11">11</button>
+            <button type="button" class="target-btn" data-target="15">15</button>
+            <button type="button" class="target-btn" data-target="21">21</button>
+            <input type="number" id="custom-target-input" class="target-custom-input" min="3" max="99" value="11" />
+          </div>
+        </div>
+
+        <div class="slide-control">
+          <div class="slide-header">
+            <span>Board Slide</span>
+            <span id="slide-label" class="slide-badge">Fast (0.89)</span>
+          </div>
+          <input type="range" id="board-slide-slider" class="slide-range" min="0.80" max="0.96" step="0.01" value="0.89" />
+          <div class="slide-ticks"><span>Sticky</span><span>Medium</span><span>Fast</span><span>Slick</span></div>
+        </div>
+
+        <div class="slide-control">
+          <div class="slide-header">
+            <span>Flick Power</span>
+            <span id="flick-label" class="slide-badge">Normal (1.00x)</span>
+          </div>
+          <input type="range" id="flick-power-slider" class="slide-range" min="0.50" max="1.50" step="0.05" value="1.00" />
+          <div class="slide-ticks"><span>Soft</span><span>Normal</span><span>Strong</span></div>
+        </div>
+
+        <button id="start-btn" class="btn-primary" type="button">Play Local (2-Player)</button>
+        <div class="btn-row">
+          <button id="open-host-btn" class="btn-secondary btn-blue" type="button">Host Online</button>
+          <button id="open-join-btn" class="btn-secondary btn-red" type="button">Join Online</button>
+        </div>
       </div>
     </div>
-  </header>
 
-  <!-- Main Content -->
-  <main id="app" class="flex-1 w-full max-w-2xl mx-auto px-4 py-5 flex flex-col justify-center">
+    <!-- Online Lobby Overlay -->
+    <div id="lobby-overlay" class="modal-overlay">
+      <div class="modal-card">
+        <h1 id="lobby-title">Online Lobby</h1>
+        <div class="subtitle" id="lobby-subtitle">Connect via Firebase Realtime Database</div>
 
-    <!-- HOME VIEW (Visible immediately, zero blocking loader) -->
-    <section id="view-home" class="animate-pop space-y-6">
-      <div class="text-center space-y-2 py-2">
-        <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold tracking-widest uppercase">Party Game • Rivals Edition</span>
-        <h2 class="font-display text-4xl sm:text-5xl font-black tracking-tight text-white">
-          YOU vs. <span class="text-amber-400">WHO?</span>
-        </h2>
-        <p class="text-slate-400 text-sm sm:text-base max-w-md mx-auto">
-          Write 10 things you can beat anyone at. Flip a <strong class="text-slate-200">Rival Card</strong>. Survive the vote—or burn your rebuttal to win over the table.
-        </p>
-      </div>
-
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
-        <div>
-          <label for="input-name" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
-          <input id="input-name" type="text" maxlength="18" placeholder="e.g. Jordan" class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-4 py-3 text-white font-semibold text-base placeholder-slate-500" />
+        <div id="lobby-setup">
+          <div class="slide-control">
+            <div class="slide-header"><span>Firebase Database URL</span></div>
+            <input id="fb-url-input" class="text-input" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+          </div>
+          <div class="slide-control">
+            <div class="slide-header"><span>Your Name</span></div>
+            <input id="player-name-input" class="text-input" type="text" maxlength="12" placeholder="Player" />
+          </div>
+          <div class="slide-control" id="join-code-wrap" style="display:none;">
+            <div class="slide-header"><span>4-Letter Room Code</span></div>
+            <input id="join-code-input" class="text-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;letter-spacing:0.2em;font-size:20px;" />
+          </div>
+          <div class="status-msg" id="lobby-status"></div>
+          <button id="lobby-connect-btn" class="btn-primary" type="button">Create Room</button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <button id="btn-create-room" class="btn-tactile w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-            CREATE ROOM
-          </button>
-          <div class="flex gap-2">
-            <input id="input-room-code" type="text" maxlength="4" placeholder="CODE" class="w-24 uppercase text-center tracking-widest font-display font-bold rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-2 py-3 text-white text-base placeholder-slate-500" />
-            <button id="btn-join-room" class="btn-tactile flex-1 py-3.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-display font-bold text-base shadow-[0_4px_0_#334155]">
-              JOIN
-            </button>
+        <div id="lobby-room" style="display:none;">
+          <div class="room-code-box" id="room-code-display">----</div>
+          <div style="font-size:11px;color:#9ca3af;margin-bottom:6px;">Share this 4-letter code (max 4 players). Host taps team button to switch teams.</div>
+          <div class="player-list" id="lobby-player-list"></div>
+          <div class="status-msg" id="room-status">Waiting for players...</div>
+          <button id="lobby-start-btn" class="btn-primary" type="button" style="display:none;">Start Online Match</button>
+        </div>
+
+        <button id="lobby-back-btn" class="btn-secondary" type="button" style="margin-top:10px;width:100%;">Back</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="modal-overlay">
+      <div class="modal-card">
+        <div id="winner-badge" class="winner-badge">Victory</div>
+        <h1 id="winner-title">Team 1 Wins!</h1>
+        <div class="subtitle" id="gameover-subtitle">First to 11 points</div>
+        <div class="final-scores">
+          <div class="final-score-box">
+            <div style="font-size:12px;font-weight:700;color:var(--p1-light);">BLUE</div>
+            <div class="num" id="final-p1">0</div>
+          </div>
+          <div class="final-score-box">
+            <div style="font-size:12px;font-weight:700;color:var(--p2-light);">RED</div>
+            <div class="num" id="final-p2">0</div>
           </div>
         </div>
-        <p id="sync-status-line" class="text-[11px] text-center text-slate-400">Initializing room sync...</p>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2 text-center text-xs text-slate-400">
-        <div class="bg-[#171b2e]/80 border border-slate-800/80 rounded-xl p-3">
-          <div class="text-amber-400 font-bold text-base mb-0.5">90+</div>
-          Rival Cards
-        </div>
-        <div class="bg-[#171b2e]/80 border border-slate-800/80 rounded-xl p-3">
-          <div class="text-emerald-400 font-bold text-base mb-0.5">4</div>
-          Deck Modes
-        </div>
-        <div class="bg-[#171b2e]/80 border border-slate-800/80 rounded-xl p-3">
-          <div class="text-rose-400 font-bold text-base mb-0.5">0–100%</div>
-          Prove It Slider
-        </div>
-      </div>
-    </section>
-
-    <!-- LOBBY VIEW -->
-    <section id="view-lobby" class="hidden animate-pop space-y-5">
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-6 text-center shadow-xl">
-        <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Room Code</p>
-        <div class="flex items-center justify-center gap-3">
-          <span id="lobby-room-code" class="font-display text-5xl sm:text-6xl font-black tracking-[0.2em] text-amber-400 select-all">----</span>
-          <button id="btn-copy-code" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">
-            COPY
-          </button>
-        </div>
-        <p class="text-xs text-slate-400 mt-2">Active Decks: <span id="lobby-active-decks-text" class="text-amber-400 font-bold">Classic</span></p>
-      </div>
-
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-300">Players in Lobby</h3>
-          <span id="lobby-player-count" class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-xs font-bold">0</span>
-        </div>
-        <div id="lobby-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-      </div>
-
-      <div id="lobby-host-controls" class="hidden space-y-2.5">
-        <button id="btn-lobby-manage-decks" class="btn-tactile w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-display font-bold text-sm">
-          CONFIGURE RIVAL DECKS & CUSTOM CARDS
-        </button>
-        <button id="btn-start-writing" class="btn-tactile w-full py-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-lg shadow-[0_4px_0_#b45309]">
-          START WRITING BRAGS
-        </button>
-      </div>
-      <div id="lobby-wait-msg" class="text-center text-sm text-slate-400 font-medium py-2">
-        Waiting for host to pick Rival decks & start...
-      </div>
-    </section>
-
-    <!-- SUBMISSION VIEW -->
-    <section id="view-submit" class="hidden animate-pop space-y-4">
-      <div class="flex items-center justify-between gap-2 bg-[#171b2e] border border-slate-800 rounded-2xl p-4">
-        <div>
-          <h2 class="font-display font-black text-xl text-white">YOUR 10 BRAGS</h2>
-          <p class="text-xs text-slate-400">Things you'd beat everyone at.</p>
-        </div>
-        <button id="btn-randomize-brags" class="btn-tactile shrink-0 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 text-xs font-bold">
-          Quick-Fill 10
-        </button>
-      </div>
-
-      <div id="brag-inputs-container" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div>
-
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between text-xs font-bold">
-          <span class="text-slate-400 uppercase tracking-wider">Ready Players</span>
-          <span id="submit-ready-badge" class="text-emerald-400">0 / 0 Ready</span>
-        </div>
-        <div id="submit-player-chips" class="flex flex-wrap gap-1.5"></div>
-
-        <button id="btn-lock-brags" class="btn-tactile w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#047857]">
-          SAVE & MARK READY
-        </button>
-
-        <button id="btn-host-start-game" class="hidden btn-tactile w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-          LOCK IN & START GAME
-        </button>
-      </div>
-    </section>
-
-    <!-- ROUND VIEW -->
-    <section id="view-round" class="hidden animate-pop space-y-5">
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-5 sm:p-6 text-center shadow-xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-widest mb-2.5">
-          <span>In the Hot Seat</span>
-        </div>
-        <h2 id="round-player-name" class="font-display text-3xl sm:text-4xl font-black text-white">PLAYER</h2>
-        <div class="mt-3 p-4 rounded-xl bg-slate-900/90 border border-slate-700/80">
-          <p class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-1">Their Brag</p>
-          <p id="round-brag-text" class="text-lg sm:text-2xl font-extrabold text-amber-300 leading-snug">"..."</p>
-        </div>
-        <div id="round-rebuttal-status" class="mt-3 text-xs font-bold text-slate-400"></div>
-      </div>
-
-      <!-- 3D Rival Card -->
-      <div class="perspective-1000 w-full">
-        <div id="rival-flip-inner" class="flip-card-inner min-h-[268px]">
-          <div class="flip-card-face absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 p-1 shadow-2xl flex flex-col">
-            <div class="flex-1 rounded-[14px] bg-[#141724] flex flex-col items-center justify-center p-6 text-center border border-amber-500/30">
-              <div class="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mb-3 text-3xl">⚔️</div>
-              <p class="font-display font-black text-xl tracking-wider text-white">RIVAL CARD</p>
-              <p class="text-xs text-slate-400 mt-1 mb-5">Who are they up against?</p>
-              <button id="btn-flip-rival" class="hidden btn-tactile glow-amber px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-                FLIP RIVAL CARD
-              </button>
-              <p id="wait-flip-msg" class="text-xs font-semibold text-amber-400/90">Waiting for active player or host to flip...</p>
-            </div>
-          </div>
-
-          <div class="flip-card-face flip-card-back rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 p-1 shadow-2xl">
-            <div class="rounded-[14px] bg-[#161926] p-5 sm:p-6 min-h-[268px] flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-3">
-                  <span id="rival-card-deck" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-black uppercase tracking-wider">CLASSIC</span>
-                  <span id="rival-card-tag" class="text-[11px] font-bold text-slate-400">RIVAL</span>
-                </div>
-                <h3 id="rival-card-title" class="font-display text-2xl sm:text-3xl font-black text-white leading-tight mb-3">RIVAL</h3>
-                <p id="rival-card-story" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 font-semibold">
-                <span>Argue it out. Call BS.</span>
-                <span class="text-amber-400">Jury Decides</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Blind Voting Panel -->
-      <div id="voting-panel" class="hidden space-y-4">
-        <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h4 class="font-display font-bold text-sm uppercase tracking-wider text-slate-300">Cast Your Verdict</h4>
-            <span id="vote-progress-pill" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-400 text-xs font-bold">0 / 0 Voted</span>
-          </div>
-
-          <div id="vote-buttons-box" class="hidden grid grid-cols-2 gap-3">
-            <button id="btn-vote-win" class="btn-tactile py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-lg shadow-[0_4px_0_#047857]">
-              WIN
-            </button>
-            <button id="btn-vote-lose" class="btn-tactile py-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-display font-black text-lg shadow-[0_4px_0_#b91c1c]">
-              HUMBLED
-            </button>
-          </div>
-          <div id="vote-locked-msg" class="hidden text-center py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-amber-400"></div>
-          <div id="vote-active-msg" class="hidden text-center py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-slate-300">
-            Defend your brag while the jury votes!
-          </div>
-
-          <button id="btn-reveal-votes" class="hidden btn-tactile w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-sm shadow-[0_3px_0_#b45309]">
-            REVEAL VOTES NOW
-          </button>
-        </div>
-      </div>
-
-      <!-- Vote Results Panel -->
-      <div id="results-panel" class="hidden bg-[#171b2e] border border-slate-800 rounded-2xl p-5 space-y-4 animate-pop">
-        <div class="text-center">
-          <div id="result-banner" class="inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest mb-2">RESULT</div>
-          <p id="result-subtitle" class="text-slate-300 text-sm font-medium"></p>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs font-black">
-            <span class="text-emerald-400">WIN: <span id="res-win-count">0</span></span>
-            <span class="text-rose-400">HUMBLED: <span id="res-lose-count">0</span></span>
-          </div>
-          <div class="h-5 w-full rounded-full overflow-hidden bg-slate-900 flex border border-slate-700">
-            <div id="res-win-bar" class="bg-emerald-500 h-full transition-all duration-700" style="width: 50%"></div>
-            <div id="res-lose-bar" class="bg-rose-500 h-full transition-all duration-700" style="width: 50%"></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2 pt-2 text-xs">
-            <div id="res-win-voters" class="space-y-1 text-emerald-300"></div>
-            <div id="res-lose-voters" class="space-y-1 text-rose-300 text-right"></div>
-          </div>
-        </div>
-
-        <div id="rebuttal-decision-box" class="hidden pt-3 space-y-2.5 border-t border-slate-800">
-          <p class="text-center text-xs font-bold uppercase tracking-wider text-amber-400">Burn your Rebuttal token to try to flip the ruling?</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button id="btn-burn-rebuttal" class="btn-tactile py-3.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-sm shadow-[0_4px_0_#b45309]">
-              BURN REBUTTAL — PROVE IT
-            </button>
-            <button id="btn-accept-l" class="btn-tactile py-3.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-display font-bold text-sm shadow-[0_4px_0_#334155]">
-              Accept the L
-            </button>
-          </div>
-        </div>
-
-        <button id="btn-next-turn" class="hidden btn-tactile w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-          NEXT PLAYER →
-        </button>
-      </div>
-
-      <!-- 30-Second Rebuttal Stage -->
-      <div id="rebuttal-panel" class="hidden bg-[#171b2e] border-2 border-amber-500/70 rounded-2xl p-5 sm:p-6 space-y-5 animate-pop shadow-2xl">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[11px] font-black uppercase tracking-widest">Rebuttal • Prove It</span>
-          <h3 id="rebuttal-question" class="font-display text-xl sm:text-2xl font-black text-white leading-snug">
-            How convinced are you now that Player would win?
-          </h3>
-        </div>
-
-        <div class="flex flex-col items-center gap-1 py-1">
-          <div id="rebuttal-timer" class="font-display text-6xl font-black tabular-nums text-amber-400 leading-none">30</div>
-          <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">seconds left to adjust your slider</span>
-        </div>
-
-        <div id="conviction-slider-box" class="hidden space-y-4 pt-3 border-t border-slate-800">
-          <div class="text-center">
-            <span id="slider-pct-display" class="font-display text-5xl font-black text-white tabular-nums">50%</span>
-          </div>
-          <div class="px-1">
-            <input id="conviction-range" type="range" min="0" max="100" step="1" value="50" class="conviction-slider" />
-            <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1.5 px-0.5">
-              <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
-            </div>
-          </div>
-          <div class="min-h-[68px] flex items-center justify-center p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-center">
-            <p id="slider-phrase-display" class="text-sm sm:text-base font-bold text-amber-300 leading-snug"></p>
-          </div>
-          <p class="text-center text-[11px] text-slate-400">Keep sliding as they talk — your final position locks at 0s.</p>
-        </div>
-
-        <div id="rebuttal-active-box" class="hidden text-center p-4 rounded-xl bg-slate-900/80 border border-slate-700 space-y-1">
-          <p class="text-amber-400 font-bold text-sm">YOU'RE ON THE CLOCK!</p>
-          <p class="text-xs text-slate-300">Judges are sliding their conviction meters live. Get the average to <strong class="text-emerald-400">50%+</strong> to flip the ruling!</p>
-        </div>
-
-        <button id="btn-finish-rebuttal-now" class="hidden btn-tactile w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-display font-bold text-xs">
-          LOCK & REVEAL VERDICT NOW
-        </button>
-
-        <div id="rebuttal-result-box" class="hidden text-center space-y-3 pt-4 border-t border-slate-800">
-          <div class="text-xs uppercase font-bold tracking-widest text-slate-400">Average Conviction</div>
-          <div id="rebuttal-avg-score" class="font-display text-6xl font-black text-white tabular-nums">0%</div>
-          <div id="rebuttal-final-badge" class="inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest"></div>
-          <div id="rebuttal-judge-breakdown" class="grid grid-cols-2 gap-1.5 pt-2 text-xs"></div>
-          <button id="btn-next-after-rebuttal" class="hidden btn-tactile w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-            NEXT PLAYER →
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- GAME END VIEW -->
-    <section id="view-end" class="hidden animate-pop space-y-5 text-center">
-      <div class="bg-[#171b2e] border border-slate-800 rounded-2xl p-6 space-y-3">
-        <div class="text-4xl">🏆</div>
-        <h2 class="font-display text-3xl font-black text-white">ROUND COMPLETE</h2>
-        <p class="text-sm text-slate-400">No points. Just bragging rights earned and egos humbled.</p>
-      </div>
-      <div id="end-summary-list" class="space-y-2.5 text-left"></div>
-      <button id="btn-play-again" class="hidden btn-tactile w-full py-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-base shadow-[0_4px_0_#b45309]">
-        PLAY ANOTHER ROUND
-      </button>
-    </section>
-  </main>
-
-  <!-- DECK MANAGER MODAL -->
-  <div id="deck-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-2xl max-h-[90vh] bg-[#171b2e] border border-slate-700 rounded-t-2xl sm:rounded-2xl flex flex-col shadow-2xl">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-        <div>
-          <h3 class="font-display font-black text-lg text-white">Rivals Deck Manager</h3>
-          <p class="text-xs text-slate-400">Toggle decks, preview full cards, or build your own.</p>
-        </div>
-        <button id="btn-close-decks" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">DONE</button>
-      </div>
-
-      <div class="flex gap-1 px-4 pt-3 border-b border-slate-800 overflow-x-auto">
-        <button data-tab="decks" class="deck-tab px-3.5 py-2 text-xs font-bold rounded-t-lg bg-amber-500 text-slate-950">Active Decks</button>
-        <button data-tab="browse" class="deck-tab px-3.5 py-2 text-xs font-bold rounded-t-lg text-slate-300 hover:bg-slate-800">Browse & Toggle Cards</button>
-        <button data-tab="create" class="deck-tab px-3.5 py-2 text-xs font-bold rounded-t-lg text-slate-300 hover:bg-slate-800">+ Create Custom Card</button>
-      </div>
-
-      <div class="p-4 overflow-y-auto flex-1 space-y-4">
-        <div id="deck-tab-decks" class="space-y-3">
-          <div id="deck-toggles-list" class="space-y-2.5"></div>
-          <p class="text-[11px] text-slate-400 text-center">At least one deck must be active. If you're the host, changes sync to the room immediately.</p>
-        </div>
-
-        <div id="deck-tab-browse" class="hidden space-y-3">
-          <div class="flex flex-wrap gap-2 items-center justify-between">
-            <select id="browse-deck-filter" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-bold text-white">
-              <option value="all">All Cards (90+)</option>
-              <option value="classic">Classic (30)</option>
-              <option value="daytoday">Day to Day (30)</option>
-              <option value="pastfuture">Past & Future (30)</option>
-              <option value="custom_created">My Created Cards</option>
-            </select>
-            <span id="custom-deck-count-pill" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold">0 in Custom Deck</span>
-          </div>
-          <p class="text-[11px] text-slate-400">Tap any card to read its full story. Use the button on the right to quickly add/remove it from your Custom Deck.</p>
-          <div id="browse-cards-list" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></div>
-        </div>
-
-        <div id="deck-tab-create" class="hidden space-y-3">
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Rival Title</label>
-            <input id="new-card-title" type="text" maxlength="48" placeholder="e.g. Unstoppable Weekend DIYer" class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-3.5 py-2.5 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Age / Profile Tag</label>
-            <input id="new-card-tag" type="text" maxlength="32" placeholder="e.g. 48 • Over-Prepared" class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-3.5 py-2.5 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Short Story Bio</label>
-            <textarea id="new-card-story" rows="4" maxlength="380" placeholder="Describe how they show up, their unfair edge, and why beating them is hilarious or impossible..." class="w-full rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-3.5 py-2.5 text-sm text-white resize-none"></textarea>
-          </div>
-          <button id="btn-save-custom-card" class="btn-tactile w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-sm shadow-[0_3px_0_#b45309]">
-            ADD TO CUSTOM DECK
-          </button>
-          <div id="my-created-cards-list" class="space-y-2 pt-2 border-t border-slate-800"></div>
-        </div>
+        <button id="rematch-btn" class="btn-primary" type="button">Play Again</button>
+        <button id="menu-btn" class="btn-secondary" type="button" style="width:100%;margin-top:10px;">Back to Menu</button>
       </div>
     </div>
   </div>
 
-  <!-- FULL CARD PREVIEW MODAL -->
-  <div id="card-preview-modal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 p-1 shadow-2xl animate-pop">
-      <div class="rounded-[14px] bg-[#161926] p-5 sm:p-6 flex flex-col gap-4">
-        <div class="flex items-center justify-between gap-2">
-          <span id="preview-card-deck" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-black uppercase tracking-wider">CLASSIC</span>
-          <span id="preview-card-tag" class="text-[11px] font-bold text-slate-400">RIVAL</span>
-        </div>
-        <div>
-          <h3 id="preview-card-title" class="font-display text-2xl sm:text-3xl font-black text-white leading-tight mb-3">RIVAL TITLE</h3>
-          <p id="preview-card-story" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
-        </div>
-        <div class="flex items-center gap-2 pt-3 border-t border-slate-800">
-          <button id="btn-preview-toggle-custom" class="btn-tactile flex-1 py-2.5 px-3 rounded-xl font-display font-black text-xs uppercase tracking-wider transition"></button>
-          <button id="btn-close-card-preview" class="btn-tactile px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider border border-slate-700">CLOSE</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- HISTORY MODAL -->
-  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-lg max-h-[85vh] bg-[#171b2e] border border-slate-700 rounded-t-2xl sm:rounded-2xl flex flex-col shadow-2xl">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-        <h3 class="font-display font-black text-lg text-white">Hall of Fame & Humbled</h3>
-        <button id="btn-close-history" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">CLOSE</button>
-      </div>
-      <div id="history-list" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
-    </div>
-  </div>
-
-  <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/50 text-white text-sm font-bold shadow-2xl whitespace-nowrap"></div>
-
-  <!-- APP SCRIPT -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // =========================================================================
-    // 1. 90 STOCK RIVAL CARDS (Synchronous, zero loading delay)
-    // =========================================================================
-    const STOCK_RIVALS = [
-      // ---------------- CLASSIC (30) ----------------
-      { id: "c01", deck: "classic", title: "THE T-1000", tag: "Unknown • Liquid Metal", story: "You walk into the arena and your opponent doesn’t stretch, doesn’t talk, and doesn’t blink. He is liquid metal disguised as a late-1990s traffic cop. He has zero ego, zero fatigue, and zero hobbies other than completing the exact task you just bragged about. If you slip up once, he doesn’t laugh—he just keeps going at the exact same terrifying pace." },
-      { id: "c02", deck: "classic", title: "STEPHEN HAWKING", tag: "76 • Cosmic Genius", story: "You’re staring across the table at one of the greatest minds in human history—operating at Stephen Hawking-level intelligence and Stephen Hawking-level athleticism. If you bragged about lifting something, running anywhere, or juggling, take your victory lap and feel slightly guilty about it. If you bragged about math, logic, memory, or strategy, you just got vaporized in silence." },
-      { id: "c03", deck: "classic", title: "PRIME GORDON RAMSAY", tag: "59 • Chef on Edge", story: "He is already furious before you even say hello. Someone in the next room under-seasoned a scallop and now it’s somehow your fault. He isn’t just trying to beat you—he’s standing three inches from your face narrating every dumb mistake you’re making while everyone else watches. You don’t just have to win; you have to do it without crying." },
-      { id: "c04", deck: "classic", title: "FLORIDA MAN (FINAL BOSS)", tag: "38 • Chaos Incarnate", story: "He showed up in flip-flops, holding two warm Monster Energies and a gas-station burrito. He has never read an instruction manual in his life, firmly believes physics is more of a polite suggestion, and somehow just parked his jet ski in the front yard. Nothing about what he’s about to do will make sense, and there’s a 50% chance it works anyway." },
-      { id: "c05", deck: "classic", title: "A VERY CONFIDENT GOLDEN RETRIEVER", tag: "4 • Good Boy", story: "He doesn’t understand the rules. He has no strategy. He is just thrilled to be included and is making unbroken, joyful eye contact with the entire room. Everybody at the table is actively rooting for him to beat you. Even if you technically win, you have to look everyone in the eye and live with the fact that you just crushed a dog’s dreams." },
-      { id: "c06", deck: "classic", title: "YOU IN YOUR 20s", tag: "23 • Your Gender", story: "The door swings open and it’s you—twenty-something years old, zero joint pain, running on four hours of sleep and a slice of cold pizza. That version of you is faster, dumber, and completely convinced they’re invincible. You have to look your younger self in the face and prove that the last decade of experience actually beats raw youth and bad decisions." },
-      { id: "c07", deck: "classic", title: "YOUR BOSS ON A GOOD DAY", tag: "52 • Any Gender", story: "They just got back from a long weekend, they’re holding a fresh coffee, and they’re in a weirdly great mood—which somehow makes this ten times more uncomfortable. If you lose, it’s definitely coming up at your next review. If you win, you just spent two minutes publicly humiliating the person who signs your paychecks. Pick your poison." },
-      { id: "c08", deck: "classic", title: "THE 14-YEAR-OLD PRODIGY", tag: "14 • TikTok Trained", story: "They didn’t even know your lifelong passion existed until Tuesday, when they saw a 45-second video of it on their phone. Now they’re doing it effortlessly while chewing gum and looking slightly bored. Worst of all, if they beat you, they’re going to be genuinely polite about it and say, “That’s actually really cool for someone your age.”" },
-      { id: "c09", deck: "classic", title: "DIVORCED DAD IN CARGO SHORTS", tag: "47 • Over-Equipped", story: "He’s freshly back in the gym, his weekends are completely wide open, and he inexplicably owns $4,000 worth of professional-grade equipment for the exact thing you just bragged about. He’s going to stretch for 12 minutes, adjust his wrap-around sunglasses, and then calmly ruin your afternoon." },
-      { id: "c10", deck: "classic", title: "THE 'I'M NOT COMPETITIVE' FRIEND", tag: "31 • Secret Shark", story: "She opens by smiling and saying she “doesn’t even care who wins, this is just for fun.” Five seconds later, her eyes narrow, she finds a glaring loophole in the rules you didn’t know existed, and she elbows a stranger out of the way to take the trophy—then acts genuinely shocked that you’re taking it so seriously." },
-      { id: "c11", deck: "classic", title: "OVER-CAFFEINATED ANESTHESIOLOGIST", tag: "39 • Calm 52 BPM", story: "She’s on her fourth espresso of the shift and hasn’t blinked during a crisis since 2016. While your heart rate is spiking and your palms are sweating just thinking about going up against her, she’s operating at a calm 52 beats per minute. If your brag requires steady hands, composure, or not panicking under pressure, you’re already done." },
-      { id: "c12", deck: "classic", title: "RETIRED OLYMPIAN (BAD KNEE)", tag: "61 • Still Deadly", story: "He can’t jog to his mailbox without icing his knee for an hour afterward, and he’s definitely going to spend 45 seconds telling you about the 1988 Games before you even start. Don’t let the limp fool you—he still has the muscle memory of a robot and the competitive soul of a starving shark." },
-      { id: "c13", deck: "classic", title: "SLEEP-DEPRIVED NEW PARENT", tag: "34 • Zero Shame", story: "They have slept a combined three hours in the last two days, there is cold oatmeal on their shoulder, and they haven’t had a coherent adult conversation since Thursday. They have crossed the threshold where shame no longer exists. If you beat them cleanly, the rest of the table is obligated to boo you for kicking someone while they’re down." },
-      { id: "c14", deck: "classic", title: "TRUST-FUND INFLUENCER", tag: "26 • Ring Light Ready", story: "She doesn’t actually know how to do the thing you bragged about, and she probably wouldn’t try if nobody was watching. Unfortunately, she brought a ring light, two assistants, and 400,000 followers who are currently voting in the comments. She doesn’t have to beat you at the skill—she just has to look better doing it." },
-      { id: "c15", deck: "classic", title: "THE 'WELL, ACTUALLY...' GUY", tag: "29 • Rulebook Laminated", story: "He showed up to a casual hangout with a laminated copy of the official rulebook tucked under his arm. He hasn’t even attempted your skill yet, because he’s too busy interrupting you to argue about the exact dictionary definition of the words you used. One tiny slip of the tongue and he declares you forfeited on a technicality." },
-      { id: "c16", deck: "classic", title: "YOUR HIGH SCHOOL BULLY (WHO PEAKED)", tag: "42 • Still Smirking", story: "He’s still somehow wearing the exact same energy he had in 2002. He hasn’t learned a new fact in twenty years, and on paper you should dismantle him in seconds. The problem is that the second he smirks and says “Nice try, idiot,” your nervous system reverts straight back to 10th grade." },
-      { id: "c17", deck: "classic", title: "EASTERN EUROPEAN GRANDMA", tag: "78 • Unbreakable", story: "She survived three historical crises, carries forty pounds of groceries uphill in the snow every morning, and is currently staring at you with silent, devastating disapproval. If your brag has anything to do with toughness, cooking, patience, or complaining less than the average person, just sit down and apologize." },
-      { id: "c18", deck: "classic", title: "MEDIEVAL PEASANT", tag: "27 (Looks 54)", story: "He owns one tunic and has never seen a microwave or read a book. If your brag involves technology, reading, or modern comfort, you’ll crush him instantly. If it requires grip strength, endurance, or suffering quietly without tapping out, this guy has been hauling turnips since he was six and is about to fold you in half." },
-      { id: "c19", deck: "classic", title: "DRUNK BACHELORETTE", tag: "28 • Invincible Heels", story: "She is wearing four-inch heels, holding a half-melted espresso martini, and operating on pure, unhinged invincibility. She doesn’t know how the game works, knocks over half the setup on her way to the starting line, and somehow still stumbles directly into a miracle victory while her friends scream in the background." },
-      { id: "c20", deck: "classic", title: "YOUR EXACT CLONE (+10% SPITE)", tag: "Your Age • Evil Twin", story: "Same age, same injuries, same bad habits, same brain—except this version of you genuinely hates your guts and wants nothing more than to watch you fail in front of your friends. To win this round, you have to tell the whole table the exact personal flaw or shortcut you’d exploit to beat yourself." },
-      { id: "c21", deck: "classic", title: "TWO RACCOONS IN A TRENCH COAT", tag: "Unknown • Midnight Crew", story: "They don’t have opposable thumbs, a legal name, or any understanding of sportsmanship. They do have alarming speed, zero sense of personal space, and the unshakeable confidence of creatures that open locked dumpsters for a living." },
-      { id: "c22", deck: "classic", title: "A SENTIENT IKEA INSTRUCTION MANUAL", tag: "Flat-Pack • Wordless", story: "It doesn’t speak English, refuses to clarify step 4, and is already hiding one tiny wooden dowel somewhere in the carpet. If your brag requires patience, spatial awareness, or not throwing a hex key across the room, you’re already tilted." },
-      { id: "c23", deck: "classic", title: "BUFFALO BILLS FAN AT 9 AM", tag: "33 • Table Breaker", story: "It’s 40 degrees below freezing, he hasn’t put on a shirt since Friday, and his pre-game warm-up involved jumping through a plastic folding table. Logic does not reach this man, and pain only makes him louder." },
-      { id: "c24", deck: "classic", title: "THE AIRPORT TSA AGENT ON FRIDAY", tag: "45 • Zero Patience", story: "She has watched 900 grown adults forget how belts work in the last four hours. She will not repeat herself, she will not smile, and if you hesitate for half a second she is sending your entire brag to secondary screening." },
-      { id: "c25", deck: "classic", title: "A GOOSE WITH A PERSONAL GRUDGE", tag: "5 • Pure Hatred", story: "No arms, hollow bones, weigh-in of eleven pounds—and yet you are actively backing toward the parking lot. It hisses directly into your soul and fights like it owes the devil money." },
-      { id: "c26", deck: "classic", title: "MANIC PIXIE DREAM INTERN", tag: "22 • Chaotic Energy", story: "She showed up on a vintage bicycle holding a polaroid camera and somehow got hired by the CEO despite not knowing what Excel is. Everything she does looks effortless, slightly annoying, and weirdly better than your carefully rehearsed plan." },
-      { id: "c27", deck: "classic", title: "RETIRED CHESS HUSTLER", tag: "69 • Park Legend", story: "He’s sitting on a milk crate in the wind, trash-talking strangers while eating a lukewarm hot dog. He will distract you with a story about 1979, lull you into smiling, and quietly dismantle your confidence in four moves." },
-      { id: "c28", deck: "classic", title: "THE 'GUY WHO KNOWS A GUY'", tag: "51 • Connections", story: "He hasn’t actually done a hard day’s labor since 2008, yet somehow he has a cousin who builds arenas, a friend who judges this exact competition, and a laminated VIP pass hanging around his neck." },
-      { id: "c29", deck: "classic", title: "HIGH SCHOOL VARSITY BENCHWARMER", tag: "17 • Desperate Hunger", story: "He has sat on a cold metal bleacher for three straight seasons waiting for ninety seconds of glory. Coach finally pointed at him, and now he is playing like the championship trophy comes with a Nobel Prize." },
-      { id: "c30", deck: "classic", title: "GHOST OF A DISAPPOINTED COACH", tag: "Eternal • Whistle Ready", story: "He’s translucent, wearing tiny 1984 shorts, and blowing a brass whistle every time your posture drops. He doesn’t even need to beat you—he just needs to say 'I’m not mad, I’m just surprised' once." },
-
-      // ---------------- DAY TO DAY (30) ----------------
-      { id: "d01", deck: "daytoday", title: "EXHAUSTED SUBSTITUTE TEACHER", tag: "36 • Holding On", story: "She walked into a chaotic room with zero lesson plan, a broken dry-erase marker, and a thermos of lukewarm tea. Her nerves are frayed, her patience is thin, but she can quiet thirty screaming kids with a single flat stare." },
-      { id: "d02", deck: "daytoday", title: "OVER-EAGER HOA TREASURER", tag: "62 • Clipboard Armed", story: "He owns a measuring tape strictly for grass height and has read the neighborhood bylaws cover-to-cover four times. He is polite, deeply meticulous, and weirdly thrilled to enforce every minor detail of the rules." },
-      { id: "d03", deck: "daytoday", title: "RETIRED MAIL CARRIER", tag: "64 • Calves of Steel", story: "He walked twelve miles a day for thirty-one years through sleet, heat waves, and suspicious dogs. His knees creak a little on stairs, but his stamina and sense of direction are quietly freakish." },
-      { id: "d04", deck: "daytoday", title: "NIGHT-SHIFT ER NURSE", tag: "29 • Unshakeable", story: "She’s coming off her third twelve-hour overnight shift in a row. She operates on iced coffee and dark humor, moves fast without panicking, and has zero patience for anyone being dramatic about a tiny mistake." },
-      { id: "d05", deck: "daytoday", title: "COSTCO SAMPLE-LADY VETERAN", tag: "58 • Crowd Control", story: "She guards a hot skillet of mini taquitos like a seasoned bouncer. She is genuinely sweet, effortlessly organized, and can manage a surging mob of hungry shoppers with a warm smile and tiny paper cups." },
-      { id: "d06", deck: "daytoday", title: "DAD WITH 3 PRESSURE WASHERS", tag: "49 • Suburban Tech", story: "He doesn’t do anything halfway. If there’s a Saturday task, he researched the best YouTube tutorial on Wednesday, bought the upgraded accessory on Thursday, and finished it two hours early just to admire his own work." },
-      { id: "d07", deck: "daytoday", title: "BURNED-OUT LINE COOK", tag: "27 • Knife Speed", story: "He slept four hours, smells faintly of garlic butter, and has burned himself so many times he barely flinches. Under a ticking clock, his hands move on pure reflex and he doesn’t drop a plate." },
-      { id: "d08", deck: "daytoday", title: "BARISTA AT 7:15 AM RUSH", tag: "22 • Multitasker", story: "She’s memorizing twelve absurd oat-milk orders simultaneously while wiping a steam wand and smiling at a commuter who forgot how wallets work. Her short-term memory is practically Olympic right now." },
-      { id: "d09", deck: "daytoday", title: "HIGH SCHOOL BAND DIRECTOR", tag: "44 • Precision Ears", story: "He can hear one flat trumpet from eighty yards away in the rain. He lives for rhythm, timing, and making people repeat a simple task seventeen times until it stops embarrassing everyone." },
-      { id: "d10", deck: "daytoday", title: "VETERAN PEDIATRICIAN", tag: "53 • Distraction Master", story: "She can talk a panicked five-year-old into sitting dead still while holding a cold stethoscope. She reads people instantly, keeps her voice soothing, and never lets you see her lose her composure." },
-      { id: "d11", deck: "daytoday", title: "COUPON-CLIPPING AUNT", tag: "60 • Mental Math", story: "She knows the exact price of butter at four different grocery stores and stacks digital discounts in her head while pushing a squeaky cart. If your brag involves strategy, thrift, or patience, watch out." },
-      { id: "d12", deck: "daytoday", title: "AMATEUR MARATHON NEIGHBOR", tag: "38 • Early Riser", story: "He’s already run nine miles before you brushed your teeth. He isn’t flashy, eats plain toast before big events, and possesses an irritatingly steady heart rate that just refuses to quit." },
-      { id: "d13", deck: "daytoday", title: "MID-LEVEL ACCOUNTANT IN APRIL", tag: "41 • Spreadsheet Eyes", story: "He hasn’t seen daylight since tax season started and his left eye twitches slightly. His body is stiff from an office chair, but his attention to detail and error-spotting radar are dialed to eleven." },
-      { id: "d14", deck: "daytoday", title: "LIBRARIAN WHO KNOWS EVERYTHING", tag: "55 • Quiet Sniper", story: "She speaks barely above a whisper, knows where every obscure fact lives, and has calmly defused ten weird public meltdowns this month without ever raising her voice." },
-      { id: "d15", deck: "daytoday", title: "WEEKEND FLEA-MARKET RESELLER", tag: "46 • Sharp Eye", story: "He spots quality from across a parking lot, haggles like he’s negotiating a peace treaty, and always knows when someone is bluffing. Never try to sell him a flimsy story." },
-      { id: "d16", deck: "daytoday", title: "SEASONED WAITRESS (DOUBLE SHIFT)", tag: "31 • Tray Balance", story: "She can balance four heavy dinners on one forearm, remember who asked for ranch without writing it down, and dodge a toddler sprinting through the aisle without spilling a drop of water." },
-      { id: "d17", deck: "daytoday", title: "NEIGHBORHOOD DOG WALKER", tag: "25 • Grip Strength", story: "She manages six energetic dogs of wildly different sizes at the same time in a light drizzle. Her core balance, grip strength, and awareness of her surroundings are quietly elite." },
-      { id: "d18", deck: "daytoday", title: "AUTO-SHOP FRONT DESK GUY", tag: "50 • BS Detector", story: "He has heard every excuse under the sun about why a check-engine light has been on since 2021. He’s fair, speaks plainly, and knows immediately when someone is guessing." },
-      { id: "d19", deck: "daytoday", title: "YOUTH SOCCER REFEREE", tag: "19 • Thick Skin", story: "He gets yelled at by competitive parents every Saturday morning for $25 a game. He doesn’t crumble under heckling anymore—he just raises a whistle and keeps the clock moving." },
-      { id: "d20", deck: "daytoday", title: "GRANDMA WHO STILL DRIVES A STICK", tag: "73 • Clutch Master", story: "She’s been driving manual transmission since gas was thirty-five cents. She doesn’t speed, never hits a curb, and makes smooth, calm decisions while everyone else panics in traffic." },
-      { id: "d21", deck: "daytoday", title: "LOCAL HARDWARE STORE VETERAN", tag: "66 • Fix-It Brain", story: "You hand him a mystery bent screw and he immediately walks to aisle 14 without checking a screen. His hands are calloused, his memory for measurements is uncanny, and he hates sloppy work." },
-      { id: "d22", deck: "daytoday", title: "FIRST-YEAR PHYSICAL THERAPIST", tag: "26 • Freshly Studied", story: "She just passed her board exams, knows the name of every tiny tendon in your shoulder, and is genuinely excited to test your form—while quietly noticing that your right side is way weaker than your left." },
-      { id: "d23", deck: "daytoday", title: "WEDDING PLANNER ON SITE", tag: "34 • Crisis Boss", story: "The florist is late, it started drizzling, and someone’s uncle lost a speech. She is smiling calmly into a walkie-talkie solving five emergencies at once with safety pins and pure willpower." },
-      { id: "d24", deck: "daytoday", title: "COMMUTER TRAIN REGULAR", tag: "47 • Timing Sense", story: "He hits the exact platform door that stops in front of the escalator every single morning without looking up from his crossword. He knows when to hurry and when to wait." },
-      { id: "d25", deck: "daytoday", title: "SMALL-TOWN BAKERY OWNER", tag: "52 • 4 AM Start", story: "She’s been awake since before dawn lifting heavy flour bags and pulling trays out of a blazing oven. She respects repetition, steady pacing, and doing something cleanly the first time." },
-      { id: "d26", deck: "daytoday", title: "FRIEND WHO NEVER MISSES A FLIGHT", tag: "30 • Logistics Pro", story: "She packs a week’s worth of outfits into a personal item, arrives with nineteen minutes to spare, and somehow always has the exact charger, mint, or ibuprofen you forgot." },
-      { id: "d27", deck: "daytoday", title: "SCHOOL BUS DRIVER", tag: "57 • Spatial Genius", story: "He backs a forty-foot yellow steel rectangle into tight neighborhood corners while forty kids argue behind his head. His spatial awareness and calm under distraction are genuinely impressive." },
-      { id: "d28", deck: "daytoday", title: "YOUR MOM (ON CLEANING DAY)", tag: "Timeless • Unstoppable", story: "The music is turned up, the windows are open, and she just handed you a rag with a look that says 'don't half-ass this.' She spots dust you didn't know existed and finishes twice as fast as you." },
-      { id: "d29", deck: "daytoday", title: "OVERWORKED IT HELP-DESK TECH", tag: "28 • Pattern Brain", story: "He’s solved the same 'my screen is black' problem twelve times today. He doesn’t trust your description of what happened, skips straight to the obvious cause, and quietly fixes it in ten seconds." },
-      { id: "d30", deck: "daytoday", title: "LOCAL REC-LEAGUE SHORTSTOP", tag: "35 • Sneaky Quick", story: "He says he’s just out there for exercise and post-game nachos, then dives into the dirt for a sharp line drive and pops up dusting off his knees like nothing happened." },
-
-      // ---------------- PAST & FUTURE (30) ----------------
-      { id: "p01", deck: "pastfuture", title: "ROOKIE ROMAN AQUEDUCT INSPECTOR", tag: "112 AD • Third Week", story: "He’s still terrified of messing up the stone slope measurements and angering the senator’s nephew. Armed with a bronze plumb bob and too much anxiety, he double-checks every single detail twice." },
-      { id: "p02", deck: "pastfuture", title: "1962 SUBURBAN TRAVEL AGENT", tag: "1962 • Two Gin & Tonics In", story: "He just got home from a long Tuesday booking honeymoon cruises, loosened his skinny tie, and finished his second gin and tonic on the rocks. He’s overly confident, charmingly rusty, and gesturing wildly with a coaster." },
-      { id: "p03", deck: "pastfuture", title: "2180 ORBITAL GREENHOUSE TECH", tag: "2180 • Low Coffee", story: "She’s tending hydroponic tomatoes three hundred miles above Earth while a flickering amber light warns that the espresso recycler is down. Her zero-G reflexes are sharp, but her mood is hanging by a thread." },
-      { id: "p04", deck: "pastfuture", title: "1920s SWITCHBOARD OPERATOR", tag: "1924 • Thunderstorm", story: "Lightning is rattling the building and forty frantic callers are blinking red at once. She’s plugging cloth cords into brass jacks blindfolded by muscle memory and keeping half the town connected." },
-      { id: "p05", deck: "pastfuture", title: "1740s LIGHTHOUSE KEEPER", tag: "1743 • Storm Watch", story: "He hasn’t had a long conversation with another human in eleven weeks. He climbs ninety-two spiral stairs twice a night carrying whale oil, never complains about boredom, and has eyes like a hawk in the dark." },
-      { id: "p06", deck: "pastfuture", title: "FIRST-DAY SAMURAI GUARD", tag: "1608 • Nervous Rookie", story: "His new lacquer armor pinches his left shoulder, he forgot the polite greeting for the magistrate, and he’s desperately trying not to trip over his own scabbard while looking fearless." },
-      { id: "p07", deck: "pastfuture", title: "1890s TELEGRAPH CLERK", tag: "1894 • Fingers Flying", story: "He translates rhythmic brass clicks into full sentences without thinking and can catch a typo in a rush message from across a smoky railroad depot." },
-      { id: "p08", deck: "pastfuture", title: "2095 ASTEROID CARGO LOADER", tag: "2095 • Exosuit Rookie", story: "He’s still getting used to the lag in his servo-assisted gloves. He can lift a small truck, sure—but delicate precision is currently a coin flip between graceful and 'oops, there goes the wall.'" },
-      { id: "p09", deck: "pastfuture", title: "BRONZE AGE POTTER’S APPRENTICE", tag: "1400 BC • Clay Hands", story: "He’s twelve hours deep into spinning wet river clay by hand. His forearms are surprisingly strong, his back hurts, and he knows instantly when something is slightly crooked." },
-      { id: "p10", deck: "pastfuture", title: "1955 DINER FRY COOK", tag: "1955 • Late Shift", story: "Flipping burgers on a sizzling chrome griddle with a paper hat tilted back and a cigarette parked behind his ear. Zero timers, zero screens—he just listens to the sizzle and nails it." },
-      { id: "p11", deck: "pastfuture", title: "2240 MARS COLONIST (PLUMBER)", tag: "2240 • Red Dust", story: "He doesn’t care about poetic speeches about humanity’s future—he just wants people to stop flushing wet wipes down the habitat recycling pipes. Practical, tired, and fiercely resourceful." },
-      { id: "p12", deck: "pastfuture", title: "1850s COVERED WAGON NAVIGATOR", tag: "1852 • Muddy Wheels", story: "Half the oxen are stubborn, one axle smells smoky, and the map is basically a rumor drawn in charcoal. Still, he’s kept twelve relatives alive and moving west through sheer grit." },
-      { id: "p13", deck: "pastfuture", title: "1978 AIR-TRAFFIC TRAINEE", tag: "1978 • Sweating Bullets", story: "Tracking blinking green dots on a round glass radar screen with grease pencils and plastic shrimp markers. His palms are damp, yet his brain refuses to lose track of a single number." },
-      { id: "p14", deck: "pastfuture", title: "MEDIEVAL MONK SCRIBE", tag: "1280 • Candlelight", story: "Sitting perfectly still on a hard wooden stool for ten hours straight, dipping a goose feather into iron-gall ink without smudging a single letter. Unmatched patience—questionable upper-body strength." },
-      { id: "p15", deck: "pastfuture", title: "2115 MEMORY-ARCHIVE CLERK", tag: "2115 • Neural Glasses", story: "She spends all day sorting holographic backups for forgetful executives. She spots contradictions in a heartbeat, though she relies way too much on her wrist-link for basic physical tasks." },
-      { id: "p16", deck: "pastfuture", title: "1910s ICE-DELIVERY DRIVER", tag: "1912 • Iron Tongs", story: "He hauls fifty-pound glistening blocks of river ice up three flights of narrow apartment stairs before lunch. He doesn’t own gym shoes—he just wakes up at 4 AM and carries winter on his shoulder." },
-      { id: "p17", deck: "pastfuture", title: "1300s SILK-ROAD CARAVAN COOK", tag: "1340 • One Pot", story: "She can feed twenty dusty travelers over a desert campfire using three spices, dried flatbread, and whatever looks edible near the oasis—all while packing camp in twelve minutes flat." },
-      { id: "p18", deck: "pastfuture", title: "2078 DRONE TRAFFIC COP", tag: "2078 • Hovering", story: "Directing frantic delivery quadcopters away from apartment balconies on a windy afternoon. Sharp spatial timing, terrible posture, and permanently annoyed by impatient commuters." },
-      { id: "p19", deck: "pastfuture", title: "1940s FACTORY RIVETER", tag: "1943 • Steady Grip", story: "Deafening noise, blistering sparks, and a heavy pneumatic gun rattling her elbows all day. She hits her mark cleanly every single second without flinching." },
-      { id: "p20", deck: "pastfuture", title: "VIKING LONGBOAT BAILER", tag: "920 AD • Freezing", story: "His entire job for the last three days has been scooping icy North Sea water out of a wooden boat with a carved bucket so everyone else doesn’t sink. Cold, soaked, and absurdly hard to break." },
-      { id: "p21", deck: "pastfuture", title: "2150 UNDERSEA DOME MECHANIC", tag: "2150 • High Pressure", story: "Two miles beneath the Pacific with a flashlight clamped between his teeth, sealing a hairline leak while trying not to think about the fish staring at him through the porthole." },
-      { id: "p22", deck: "pastfuture", title: "1880s PIANO TUNER", tag: "1887 • Golden Ear", story: "Traveling from parlor to parlor with a leather roll of tuning forks. He hears microscopic imperfections nobody else in the room notices and gently refuses to leave until it’s exact." },
-      { id: "p23", deck: "pastfuture", title: "1986 ARCADE ATTENDANT", tag: "1986 • Quarter King", story: "Smells faintly of carpet cleaner and pepperoni pizza. He knows every joystick dead-zone, fixes jammed coin slots with a butter knife, and casually holds three high scores during his break." },
-      { id: "p24", deck: "pastfuture", title: "2300 TIME-LOOP JANITOR", tag: "2300 • Déjà Vu", story: "He’s pretty sure he already mopped this exact coffee spill yesterday—or next Tuesday. Nothing surprises him anymore, so he just moves smoothly around every obstacle before it even happens." },
-      { id: "p25", deck: "pastfuture", title: "ANCIENT EGYPTIAN SURVEYOR", tag: "2500 BC • Knotted Rope", story: "After the annual flood wipes out every property line, he walks out with a wooden stake and a knotted linen rope and calmly redraws the entire farmland with stunning accuracy." },
-      { id: "p26", deck: "pastfuture", title: "1930s NEWSBOY", tag: "1933 • Street Hustler", story: "Missing a button on his wool cap, shouting headlines over trolley bells, and dodging splashing Model As while making exact change in nickels on a dead sprint." },
-      { id: "p27", deck: "pastfuture", title: "2065 ELDERLY VR GUIDE", tag: "2065 • Surprisingly Spry", story: "She’s eighty-two in the real world and slightly slow on stairs, but she’s been giving virtual tours of ancient ruins for twelve years and knows every shortcut, trick, and hidden button." },
-      { id: "p28", deck: "pastfuture", title: "1600s SHIP’S SAILMAKER", tag: "1665 • Calloused Thumbs", story: "Repairing torn heavy canvas with thick waxed twine while the deck tilts thirty degrees sideways. He doesn’t rush, his stitches never rip, and his hands are basically leather." },
-      { id: "p29", deck: "pastfuture", title: "1994 VIDEO-STORE CLERK", tag: "1994 • Encyclopedic", story: "Alphabetizing VHS boxes behind a laminate counter. He hasn’t seen sunlight in hours, yet he can tell you the director, runtime, and best scene of any movie from a three-word plot hint." },
-      { id: "p30", deck: "pastfuture", title: "2199 LUNAR SCHOOL BUS DRIVER", tag: "2199 • Low-G Chaos", story: "Steering a pressurized rover across gray craters while twelve bounced-up kids argue in low gravity behind him. Unshakable calm and surprisingly smooth braking." }
-    ];
-
-    // =========================================================================
-    // 2. CONVICTION SLIDER PHRASES (Multiple unique rotating phrases per 5%)
-    // =========================================================================
-    const CONVICTION_PHRASES = {
-      0: ["No chance in this lifetime.", "Absolute zero. Sit down.", "Not even in a fever dream.", "Negative conviction.", "You just made it worse.", "Please stop talking.", "Zero percent. Full delusion.", "Completely cooked."],
-      5: ["Basically zero, with pity.", "A tiny mercy 5%.", "Maybe if the Rival forgets to breathe.", "5%—pure politeness.", "Still a catastrophic loss.", "Marginally better than silence.", "Not looking good at all.", "5%: mostly sympathy."],
-      10: ["Still firmly calling BS.", "10%—strictly for the confidence.", "I admire the audacity, not the logic.", "Unlikely doesn’t even cover it.", "You’re swinging in the dark.", "Ten percent for effort.", "Nope, still got humbled.", "Needs way more proof."],
-      15: ["Slightly amused, still doubtful.", "15%—maybe on your absolute best day.", "Still a hefty uphill climb.", "A tiny crack in the armor.", "You found one tiny loophole.", "Still heavily favoring the Rival.", "A very shaky hypothesis.", "Still wouldn't put a dollar on you."],
-      20: ["Okay, I heard a tiny point.", "20%—there’s a microscopic path.", "Still losing 4 out of 5 times.", "You didn't totally embarrass yourself.", "A sliver of hope appears.", "I stopped shaking my head.", "Still betting against you.", "At least you’re fighting back."],
-      25: ["A quarter of the way to believing.", "25%—okay, keep talking.", "I see the angle, still skeptical.", "You’re starting to make tiny sense.", "Still an uphill sprint.", "Not completely delusional.", "I’m listening with one ear.", "You’ve got a fighting excuse now."],
-      30: ["Alright, I’m slightly torn.", "30%—actually not crazy.", "There’s a real argument hiding in there.", "Still underdog territory.", "You’re making me rethink a bit.", "Okay, that loophole isn't bad.", "I stopped laughing and started nodding.", "Close enough to make it interesting."],
-      35: ["Wait a second, hold on...", "35%—this is getting close.", "You actually have a strategy.", "I’m shifting in my seat.", "Okay, that’s a fair rebuttal.", "You’re narrowing the gap fast.", "Still leaning Rival, nervously.", "Could actually be a nail-biter."],
-      40: ["This is nearly a toss-up.", "40%—I’m officially wavering.", "You’re making this genuinely hard to call.", "Just shy of flipping me.", "Honestly, you might hang with them.", "Very close to convincing me.", "The Rival is starting to sweat.", "Almost fifty-fifty territory."],
-      45: ["On the razor’s edge.", "45%—one sentence away from flipping.", "I genuinely can’t decide.", "This is a dead heat mentally.", "Almost! Just need one more nudge.", "You’re basically tied in my head.", "I’m hovering right below fifty.", "That rebuttal was legit."],
-      50: ["I don’t know anymore.", "Dead even. 50/50.", "Pure coin flip right now.", "You broke my brain. Halfway there.", "I genuinely can’t call it.", "Toss a quarter and live with it.", "Perfectly split down the middle.", "Half convinced, half skeptical."],
-      55: ["Okay, you just tipped the scale.", "55%—slight edge to you now.", "You just flipped my vote.", "Barely, but I believe you.", "The comeback is alive.", "Narrowly convinced.", "I’m edging onto your bandwagon.", "You actually talked me into it."],
-      60: ["Yeah, I’m leaning your way.", "60%—pretty solid rebuttal.", "You actually make a great case.", "I see you pulling this off.", "Strong pivot. I’m in.", "Decidedly in your corner now.", "You neutralized their biggest edge.", "I’d bet a lunch on you."],
-      65: ["Pretty convinced, honestly.", "65%—you’ve got this.", "That was a slick defense.", "I was probably too harsh before.", "You’re looking like the favorite.", "Good composure, good logic.", "Clear majority belief right here.", "I’d watch you win this comfortably."],
-      70: ["Honestly? You win this.", "70%—I’m buying the ticket.", "Great argument, case mostly closed.", "You beat my skepticism cleanly.", "Solid win in my book.", "Way more capable than I assumed.", "I’m comfortably on your side.", "I apologize for the early doubt."],
-      75: ["Three-quarters locked in.", "75%—you handle this cleanly.", "I’m fully on board now.", "Yeah, I misjudged you.", "Rival is cooked.", "That was a masterclass defense.", "Smooth, confident, believable.", "Take the W, you earned it."],
-      80: ["Very convinced. Respect.", "80%—clear mismatch in your favor.", "You actually wipe the floor here.", "I shouldn’t have doubted the brag.", "Textbook rebuttal.", "Four out of five times, you cruise.", "Rival needs a miracle now.", "Take your victory lap."],
-      85: ["Practically guaranteed.", "85%—stop, they’re already beaten.", "Oh yeah, you crush this.", "My skepticism has evaporated.", "Overwhelmingly convinced.", "I feel silly for voting HUMBLED.", "No further questions, Your Honor.", "Rival doesn’t stand a chance."],
-      90: ["Nine out of ten, easy.", "90%—total blowout.", "I am thoroughly humbled by you.", "Why did we even debate this?", "Absolute lock.", "You could do this blindfolded.", "Pure dominance in 30 seconds.", "The Rival just forfeited."],
-      95: ["Basically a mathematical certainty.", "95%—put it in the textbook.", "I owe you a written apology.", "Flawless, near-perfect defense.", "Rival is trembling.", "You just silenced every skeptic.", "Historical level comeback.", "I’m embarrassed I doubted you."],
-      100: ["I’m sorry I ever doubted you.", "100%. Absolute legend.", "Give them the trophy right now.", "Unquestionable perfection.", "I want you on my team forever.", "Total, 100% conversion.", "The Rival didn’t even show up.", "Stand up and take a bow."]
+  <script>
+    /*************************************************************************
+     * GLOBAL CONFIGURATION, STATE, AUDIO & DOM REFERENCES
+     *************************************************************************/
+    const CONFIG = {
+      FIREBASE_DB_URL: '', // Optional: paste your https://...-rtdb.firebaseio.com URL here
+      TARGET_SCORE: 11,
+      BAGS_PER_PLAYER: 4,
+      GRAVITY: 1450,
+      AIR_DRAG: 0.996,
+      BOARD_FRICTION: 0.89,
+      MAX_FLICK_SPEED: 1450,
+      MIN_FLICK_DISTANCE: 22,
+      FLIGHT_Z_SCALE: 0.72,
+      HOLE_PULL_STRENGTH: 420,
+      HOLE_DROP_RATIO: 0.56,
+      BAG_RESTITUTION: 0.55,
+      STOP_SPEED_THRESHOLD: 12,
+      FLIP_DELAY_MS: 650,
+      TURN_FLIP_DURATION_MS: 820,
+      COLORS: {
+        p1: { main: '#2563eb', dark: '#1e3a8a', stitch: '#dbeafe', light: '#93c5fd' },
+        p2: { main: '#dc2626', dark: '#7f1d1d', stitch: '#fee2e2', light: '#fca5a5' },
+        woodLight: '#deb887',
+        woodMid: '#c99c63',
+        woodDark: '#8b5e34',
+        woodFrame: '#5c3d22'
+      }
     };
 
-    const SAMPLE_BRAGS = [
-      "Parallel parking a huge SUV on the first try",
-      "Making scrambled eggs without overcooking them",
-      "Holding a plank for 2 minutes straight",
-      "Assembling IKEA furniture without looking at instructions",
-      "Spotting a bad movie twist in the first 10 minutes",
-      "Doing tip math in my head in under 3 seconds",
-      "Throwing a crumpled paper ball into a trash can from 15 feet",
-      "Keeping a houseplant alive for an entire year",
-      "Reading a map upside down while giving directions",
-      "Winning a staring contest without laughing",
-      "Guessing the exact time within 5 minutes without a phone",
-      "Folding a fitted sheet into an actual rectangle",
-      "Making a stranger laugh in under 30 seconds",
-      "Reciting the alphabet backwards fast",
-      "Catching something falling off a counter before it hits the floor",
-      "Packing a weekend carry-on with zero wasted space"
-    ];
+    const ARCH_MODES = ['low', 'regular', 'high'];
+    const ARCH_META = {
+      low:     { label: 'Low Arch',  vzMult: 0.78, vzMin: 300, vzMax: 620,  vxMult: 0.60, vyMult: 0.74, landKeep: 0.78, frictionDrop: 0.00, pushMult: 1.18, heightDiv: 280, aimColor: 'rgba(251, 191, 36, 0.92)' },
+      regular: { label: 'Reg Arch',  vzMult: 1.08, vzMin: 460, vzMax: 840,  vxMult: 0.55, vyMult: 0.67, landKeep: 0.50, frictionDrop: 0.05, pushMult: 1.00, heightDiv: 235, aimColor: 'rgba(255, 255, 255, 0.90)' },
+      high:    { label: 'High Arch', vzMult: 1.50, vzMin: 660, vzMax: 1080, vxMult: 0.50, vyMult: 0.60, landKeep: 0.24, frictionDrop: 0.14, pushMult: 0.72, heightDiv: 190, aimColor: 'rgba(56, 189, 248, 0.92)' }
+    };
 
-    // =========================================================================
-    // 3. SAFE LOCAL STORAGE HELPERS (In-memory fallback)
-    // =========================================================================
-    function safeReadJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (_) {
-        return fallback;
+    const state = {
+      mode: 'local',            // 'local' | 'online'
+      phase: 'menu',            // 'menu' | 'aiming' | 'flying' | 'settling' | 'handoff' | 'gameover'
+      currentPlayer: 1,         // team 1 or 2
+      round: 1,
+      targetScore: CONFIG.TARGET_SCORE,
+      scores: { 1: 0, 2: 0 },
+      bagsLeft: { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER },
+      cancellationScoring: false,
+      boardFriction: CONFIG.BOARD_FRICTION,
+      flickPower: 1.0,
+      throwArch: 'low',         // 'low' | 'regular' | 'high'
+      muted: false,
+      isFlipped: false,
+      bagsOnField: [],
+      activeBag: null,
+      particles: [],
+      floatingTexts: [],
+      drag: { active: false, startX: 0, startY: 0, currX: 0, currY: 0, startTime: 0, pointerId: null },
+      layout: { width: 400, height: 700, boardX: 0, boardY: 0, boardW: 0, boardH: 0, holeX: 0, holeY: 0, holeR: 0, bagSize: 36, spawnX: 200, spawnY: 600 },
+      settleTimer: 0,
+      lastFrameTime: 0,
+      toastTimer: null,
+      handoffTimer: null,
+      gameOverTimer: null,
+      roundScored: false,
+      // Online multiplayer state
+      online: {
+        dbUrl: CONFIG.FIREBASE_DB_URL,
+        roomCode: null,
+        isHost: false,
+        lobbyIntent: 'host',    // 'host' | 'join'
+        playerId: 'p_' + Math.random().toString(36).slice(2, 9),
+        playerName: 'Player',
+        players: {},
+        activePlayerId: null,
+        lastThrowId: 0,
+        pollTimer: null
       }
-    }
-    function safeWriteJSON(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
-    }
+    };
 
-    let customCreatedCards = safeReadJSON('yvw_custom_created', []);
-    let customSelectedIds = safeReadJSON('yvw_custom_selected_ids', []);
-    let activeDecks = safeReadJSON('yvw_active_decks', ['classic']);
-    let lastPhraseIndices = safeReadJSON('yvw_last_phrases', {});
-
-    function saveCustomState() {
-      safeWriteJSON('yvw_custom_created', customCreatedCards);
-      safeWriteJSON('yvw_custom_selected_ids', customSelectedIds);
-      safeWriteJSON('yvw_active_decks', activeDecks);
-    }
-
-    function getAllRivals() {
-      return [...STOCK_RIVALS, ...customCreatedCards];
-    }
-
-    function getActiveDeckPool() {
-      const decksToUse = (roomData && Array.isArray(roomData.activeDecks) && roomData.activeDecks.length)
-        ? roomData.activeDecks
-        : activeDecks;
-      const roomCustomCards = (roomData && Array.isArray(roomData.customCards)) ? roomData.customCards : customCreatedCards;
-      const roomCustomIds = (roomData && Array.isArray(roomData.customSelectedIds)) ? roomData.customSelectedIds : customSelectedIds;
-      const allCards = [...STOCK_RIVALS, ...roomCustomCards];
-
-      const pool = [];
-      const seen = new Set();
-      const addCard = (c) => { if (c && !seen.has(c.id)) { seen.add(c.id); pool.push(c); } };
-
-      if (decksToUse.includes('classic')) STOCK_RIVALS.filter(c => c.deck === 'classic').forEach(addCard);
-      if (decksToUse.includes('daytoday')) STOCK_RIVALS.filter(c => c.deck === 'daytoday').forEach(addCard);
-      if (decksToUse.includes('pastfuture')) STOCK_RIVALS.filter(c => c.deck === 'pastfuture').forEach(addCard);
-      if (decksToUse.includes('custom')) {
-        roomCustomCards.forEach(addCard);
-        allCards.filter(c => roomCustomIds.includes(c.id)).forEach(addCard);
-      }
-      return pool.length ? pool : STOCK_RIVALS.filter(c => c.deck === 'classic');
-    }
-
-    function pickRoundPhrases() {
-      const picked = {};
-      for (let pct = 0; pct <= 100; pct += 5) {
-        const pool = CONVICTION_PHRASES[pct];
-        let idx = Math.floor(Math.random() * pool.length);
-        if (lastPhraseIndices[pct] === idx && pool.length > 1) {
-          idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
-        }
-        lastPhraseIndices[pct] = idx;
-        picked[pct] = pool[idx];
-      }
-      safeWriteJSON('yvw_last_phrases', lastPhraseIndices);
-      return picked;
-    }
-
-    // =========================================================================
-    // 4. WEB AUDIO SFX
-    // =========================================================================
     let audioCtx = null;
-    let isMuted = false;
 
-    function playTone(type) {
-      if (isMuted) return;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const tableStage = document.getElementById('table-stage');
+    const scoreP1El = document.getElementById('score-p1');
+    const scoreP2El = document.getElementById('score-p2');
+    const nameP1El = document.getElementById('name-p1');
+    const nameP2El = document.getElementById('name-p2');
+    const cardP1El = document.getElementById('card-p1');
+    const cardP2El = document.getElementById('card-p2');
+    const bagsP1El = document.getElementById('bags-p1');
+    const bagsP2El = document.getElementById('bags-p2');
+    const roundPillEl = document.getElementById('round-pill');
+    const archToggleBtn = document.getElementById('arch-toggle-btn');
+    const hintBannerEl = document.getElementById('hint-banner');
+    const toastEl = document.getElementById('toast');
+    const startOverlayEl = document.getElementById('start-overlay');
+    const lobbyOverlayEl = document.getElementById('lobby-overlay');
+    const gameoverOverlayEl = document.getElementById('gameover-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const openHostBtn = document.getElementById('open-host-btn');
+    const openJoinBtn = document.getElementById('open-join-btn');
+    const rematchBtn = document.getElementById('rematch-btn');
+    const menuBtn = document.getElementById('menu-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const flipBtn = document.getElementById('flip-btn');
+    const cancelToggle = document.getElementById('cancel-scoring-toggle');
+    const boardSlideSlider = document.getElementById('board-slide-slider');
+    const slideLabelEl = document.getElementById('slide-label');
+    const flickPowerSlider = document.getElementById('flick-power-slider');
+    const flickLabelEl = document.getElementById('flick-label');
+    const targetScoreLabelEl = document.getElementById('target-score-label');
+    const customTargetInput = document.getElementById('custom-target-input');
+    const targetBtns = Array.from(document.querySelectorAll('.target-btn'));
+    const fbUrlInput = document.getElementById('fb-url-input');
+    const playerNameInput = document.getElementById('player-name-input');
+    const joinCodeWrap = document.getElementById('join-code-wrap');
+    const joinCodeInput = document.getElementById('join-code-input');
+    const lobbyTitleEl = document.getElementById('lobby-title');
+    const lobbySetupEl = document.getElementById('lobby-setup');
+    const lobbyRoomEl = document.getElementById('lobby-room');
+    const lobbyStatusEl = document.getElementById('lobby-status');
+    const roomStatusEl = document.getElementById('room-status');
+    const roomCodeDisplay = document.getElementById('room-code-display');
+    const lobbyPlayerList = document.getElementById('lobby-player-list');
+    const lobbyConnectBtn = document.getElementById('lobby-connect-btn');
+    const lobbyStartBtn = document.getElementById('lobby-start-btn');
+    const lobbyBackBtn = document.getElementById('lobby-back-btn');
+
+    /*************************************************************************
+     * WEB AUDIO API SOUND EFFECTS
+     *************************************************************************/
+    function ensureAudio() {
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (type === 'click') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(260, now + 0.06);
-          gain.gain.setValueAtTime(0.11, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.start(now); osc.stop(now + 0.07);
-        } else if (type === 'flip') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.exponentialRampToValueAtTime(660, now + 0.18);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.start(now); osc.stop(now + 0.23);
-        } else if (type === 'win') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.setValueAtTime(554, now + 0.09);
-          osc.frequency.setValueAtTime(659, now + 0.18);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-          osc.start(now); osc.stop(now + 0.46);
-        } else if (type === 'fail') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(95, now + 0.35);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.start(now); osc.stop(now + 0.4);
-        } else if (type === 'tick') {
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(880, now);
-          gain.gain.setValueAtTime(0.045, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-          osc.start(now); osc.stop(now + 0.035);
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
         }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       } catch (_) {}
     }
 
-    // =========================================================================
-    // 5. UI STATE & HELPERS
-    // =========================================================================
-    const $ = id => document.getElementById(id);
-    const views = ['home', 'lobby', 'submit', 'round', 'end'];
-
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let firebaseReady = false;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'you-vs-who-app';
-
-    let playerId = null;
-    try { playerId = sessionStorage.getItem('yvw_player_id'); } catch (_) {}
-    if (!playerId) {
-      playerId = 'p_' + Math.random().toString(36).slice(2, 10);
-      try { sessionStorage.setItem('yvw_player_id', playerId); } catch (_) {}
+    function playWhoosh() {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.16), audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const n = audioCtx.createBufferSource(); n.buffer = buf;
+        const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(320, now); f.frequency.exponentialRampToValueAtTime(1100, now + 0.14);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.22, now + 0.04); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        n.connect(f).connect(g).connect(audioCtx.destination); n.start(now);
+      } catch (_) {}
     }
 
-    let roomCode = null;
-    let roomData = null;
-    let playersList = [];
-    let unsubRoom = null;
-    let unsubPlayers = null;
-    let localTimerInterval = null;
-    let lastCardIdFlipped = null;
-    let lastBucket = null;
-    let sliderSyncTimeout = null;
-    let previewCardId = null;
-
-    function showView(name) {
-      views.forEach(v => {
-        const el = $(`view-${v}`);
-        if (el) el.classList.toggle('hidden', v !== name);
-      });
+    function playWoodThud(intensity = 0.7) {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator(); o.type = 'triangle';
+        o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(52, now + 0.11);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(Math.min(0.42, 0.28 * intensity), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        o.connect(g).connect(audioCtx.destination); o.start(now); o.stop(now + 0.13);
+      } catch (_) {}
     }
 
-    function showToast(msg) {
-      const t = $('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+    function playBagBump() {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(210, now); o.frequency.exponentialRampToValueAtTime(85, now + 0.07);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        o.connect(g).connect(audioCtx.destination); o.start(now); o.stop(now + 0.09);
+      } catch (_) {}
     }
 
-    function generateRoomCode() {
+    function playHoleScore() {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const o = audioCtx.createOscillator(); o.type = 'sine';
+          o.frequency.setValueAtTime(freq, now + 0.05 + idx * 0.055);
+          const g = audioCtx.createGain(); g.gain.setValueAtTime(0.001, now + 0.05 + idx * 0.055);
+          g.gain.linearRampToValueAtTime(0.14, now + 0.08 + idx * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.48 + idx * 0.055);
+          o.connect(g).connect(audioCtx.destination);
+          o.start(now + 0.05 + idx * 0.055); o.stop(now + 0.5 + idx * 0.055);
+        });
+      } catch (_) {}
+    }
+
+    function playVictoryFanfare() {
+      if (state.muted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator(); o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.11);
+          const g = audioCtx.createGain(); g.gain.setValueAtTime(0.18, now + i * 0.11); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.55);
+          o.connect(g).connect(audioCtx.destination);
+          o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.58);
+        });
+      } catch (_) {}
+    }
+
+    /*************************************************************************
+     * FIREBASE REALTIME DATABASE REST HELPERS
+     *************************************************************************/
+    function cleanDbUrl(url) {
+      return (url || '').trim().replace(/\/+$/, '');
+    }
+
+    async function fbRequest(path, method = 'GET', body = null) {
+      const base = cleanDbUrl(state.online.dbUrl);
+      if (!base) throw new Error('Enter a Firebase Realtime Database URL');
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(`${base}/${path}.json`, opts);
+      if (!res.ok) throw new Error(`Firebase error (${res.status})`);
+      return res.json();
+    }
+
+    function genRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
       let code = '';
       for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
-    function roomDocRef(code) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-    }
-    function playersColRef(code) {
-      return collection(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'players');
-    }
-    function playerDocRef(code, pid) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'players', pid);
-    }
-    function getMe() { return playersList.find(p => p.id === playerId); }
-    function isHost() { return roomData && roomData.hostId === playerId; }
-    function isActivePlayer() { return roomData && roomData.activePlayerId === playerId; }
-
-    function deckLabel(deckKey) {
-      if (deckKey === 'classic') return 'Classic';
-      if (deckKey === 'daytoday') return 'Day to Day';
-      if (deckKey === 'pastfuture') return 'Past & Future';
-      return 'Custom';
+    function stopOnlinePoll() {
+      if (state.online.pollTimer) {
+        clearInterval(state.online.pollTimer);
+        state.online.pollTimer = null;
+      }
     }
 
-    function initBragInputs() {
-      const container = $('brag-inputs-container');
-      container.innerHTML = '';
-      for (let i = 0; i < 10; i++) {
+    function startOnlinePoll() {
+      stopOnlinePoll();
+      state.online.pollTimer = setInterval(pollRoomState, 900);
+    }
+
+    function renderLobbyPlayers() {
+      const list = Object.values(state.online.players || {});
+      lobbyPlayerList.innerHTML = '';
+      list.forEach((p) => {
         const row = document.createElement('div');
-        row.className = 'flex items-center gap-2';
-        row.innerHTML = `
-          <span class="w-6 text-right text-xs font-black text-amber-400 shrink-0">${i + 1}.</span>
-          <input data-brag-idx="${i}" type="text" maxlength="95"
-            placeholder="${i === 0 ? 'Your #1 most confident brag...' : `Brag #${i + 1}`}"
-            class="brag-input flex-1 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
-        `;
-        container.appendChild(row);
-      }
+        row.className = 'player-row';
+        const nm = document.createElement('span');
+        nm.textContent = p.name + (p.isHost ? ' (Host)' : '') + (p.id === state.online.playerId ? ' • You' : '');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `team-btn t${p.team || 1}`;
+        btn.textContent = (p.team === 2) ? 'Team 2 Red' : 'Team 1 Blue';
+        if (state.online.isHost) {
+          btn.addEventListener('click', async () => {
+            const nextTeam = p.team === 2 ? 1 : 2;
+            p.team = nextTeam;
+            renderLobbyPlayers();
+            try {
+              await fbRequest(`rooms/${state.online.roomCode}/players/${p.id}/team`, 'PUT', nextTeam);
+            } catch (_) {}
+          });
+        } else {
+          btn.disabled = true;
+          btn.style.cursor = 'default';
+        }
+        row.appendChild(nm);
+        row.appendChild(btn);
+        lobbyPlayerList.appendChild(row);
+      });
+      roomStatusEl.textContent = `${list.length}/4 players joined`;
+      lobbyStartBtn.style.display = state.online.isHost ? 'block' : 'none';
     }
 
-    // =========================================================================
-    // 6. FAST NON-BLOCKING FIREBASE INITIALIZATION
-    // =========================================================================
-    const USE_FIREBASE = true;
-    const firebaseConfig = {
-      apiKey: "AIzaSyAxKlfLZ-0ZdNHC-vq4zGJWKg50jUgr_yM",
-      authDomain: "youvswho-d6bbe.firebaseapp.com",
-      databaseURL: "https://youvswho-d6bbe-default-rtdb.firebaseio.com",
-      projectId: "youvswho-d6bbe",
-      storageBucket: "youvswho-d6bbe.firebasestorage.app",
-      messagingSenderId: "527401128331",
-      appId: "1:527401128331:web:77071a98674bba4c125f8e",
-      measurementId: "G-SWHVG362CF"
-    };
+    async function handleLobbyConnect() {
+      const url = cleanDbUrl(fbUrlInput.value);
+      const name = (playerNameInput.value || 'Player').trim().slice(0, 12);
+      if (!url) {
+        lobbyStatusEl.textContent = 'Please paste your Firebase Database URL.';
+        return;
+      }
+      state.online.dbUrl = url;
+      state.online.playerName = name;
+      try { localStorage.setItem('cornhole_fb_url', url); } catch (_) {}
+      lobbyStatusEl.textContent = 'Connecting...';
 
-    async function initFirebaseBackground() {
       try {
-        if (!USE_FIREBASE) {
-          $('sync-status-line').textContent = 'Ready — Local preview mode active (Rivals decks ready)';
-          return;
-        }
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        currentUser = auth.currentUser;
-        if (currentUser?.uid) {
-          playerId = currentUser.uid;
-          try { sessionStorage.setItem('yvw_player_id', playerId); } catch (_) {}
-        }
-        firebaseReady = true;
-        $('sync-status-line').textContent = 'Live multiplayer sync connected ✓';
-      } catch (err) {
-        console.warn('Firebase init skipped/failed:', err);
-        $('sync-status-line').textContent = 'Ready — Offline/preview mode (Rivals decks ready)';
-      }
-    }
-
-    // =========================================================================
-    // 7. ROOM ACTIONS (Firebase with instant local fallback)
-    // =========================================================================
-    async function createRoom() {
-      const name = $('input-name').value.trim();
-      if (!name) return showToast('Enter your name first!');
-      playTone('click');
-      const code = generateRoomCode();
-      roomCode = code;
-
-      const initialRoom = {
-        code,
-        hostId: playerId,
-        phase: 'lobby',
-        createdAt: Date.now(),
-        activeDecks,
-        customCards: customCreatedCards,
-        customSelectedIds,
-        turnOrder: [],
-        turnIndex: 0,
-        activePlayerId: null,
-        activeBrag: '',
-        activeRival: null,
-        cardFlipped: false,
-        votes: {},
-        votesRevealed: false,
-        rebuttalActive: false,
-        rebuttalPhrases: {},
-        rebuttalVotes: {},
-        rebuttalRevealed: false,
-        rebuttalTimerSeconds: 30,
-        rebuttalTimerRunning: false,
-        history: []
-      };
-      const initialPlayer = {
-        id: playerId,
-        name,
-        isHost: true,
-        brags: [],
-        ready: false,
-        rebuttalsLeft: 1,
-        wins: 0,
-        losses: 0,
-        joinedAt: Date.now()
-      };
-
-      if (firebaseReady && db) {
-        try {
-          await setDoc(roomDocRef(code), initialRoom);
-          await setDoc(playerDocRef(code, playerId), initialPlayer);
-          subscribeToRoom(code);
-          return;
-        } catch (err) {
-          console.error(err);
-          showToast('Using local room mode.');
-        }
-      }
-      roomData = initialRoom;
-      playersList = [initialPlayer];
-      $('header-room-badge').textContent = `ROOM: ${code}`;
-      $('header-room-badge').classList.remove('hidden');
-      $('btn-history').classList.remove('hidden');
-      renderAll();
-    }
-
-    async function joinRoom() {
-      const name = $('input-name').value.trim();
-      const code = $('input-room-code').value.trim().toUpperCase();
-      if (!name) return showToast('Enter your name first!');
-      if (code.length !== 4) return showToast('Enter a 4-letter room code.');
-      playTone('click');
-
-      if (!firebaseReady || !db) {
-        return showToast('Live rooms require Firebase config.');
-      }
-
-      const snap = await getDoc(roomDocRef(code));
-      if (!snap.exists()) return showToast('Room not found!');
-
-      roomCode = code;
-      const pRef = playerDocRef(code, playerId);
-      const pSnap = await getDoc(pRef);
-      if (!pSnap.exists()) {
-        await setDoc(pRef, {
-          id: playerId,
-          name,
-          isHost: false,
-          brags: [],
-          ready: false,
-          rebuttalsLeft: 1,
-          wins: 0,
-          losses: 0,
-          joinedAt: Date.now()
-        });
-      }
-      subscribeToRoom(code);
-    }
-
-    function subscribeToRoom(code) {
-      if (unsubRoom) unsubRoom();
-      if (unsubPlayers) unsubPlayers();
-
-      $('header-room-badge').textContent = `ROOM: ${code}`;
-      $('header-room-badge').classList.remove('hidden');
-      $('btn-history').classList.remove('hidden');
-
-      unsubRoom = onSnapshot(roomDocRef(code), (snap) => {
-        if (!snap.exists()) {
-          showToast('Room closed.');
-          roomCode = null;
-          showView('home');
-          return;
-        }
-        roomData = snap.data();
-        renderAll();
-      }, (err) => console.error('Room snapshot error:', err));
-
-      unsubPlayers = onSnapshot(playersColRef(code), (snap) => {
-        playersList = snap.docs.map(d => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-        renderAll();
-      }, (err) => console.error('Players snapshot error:', err));
-    }
-
-    async function patchRoom(patch) {
-      roomData = { ...(roomData || {}), ...patch };
-      if (firebaseReady && db && roomCode) {
-        try { await updateDoc(roomDocRef(roomCode), patch); } catch (err) { console.error(err); }
-      }
-      renderAll();
-    }
-
-    async function patchPlayer(pid, patch) {
-      playersList = playersList.map(p => p.id === pid ? { ...p, ...patch } : p);
-      if (firebaseReady && db && roomCode) {
-        try { await updateDoc(playerDocRef(roomCode, pid), patch); } catch (err) { console.error(err); }
-      }
-      renderAll();
-    }
-
-    // =========================================================================
-    // 8. RENDERING
-    // =========================================================================
-    function renderAll() {
-      if (!roomData) return;
-      $('history-count').textContent = (roomData.history || []).length;
-      if (roomData.phase === 'lobby') { showView('lobby'); renderLobby(); }
-      else if (roomData.phase === 'submit') { showView('submit'); renderSubmit(); }
-      else if (roomData.phase === 'round') { showView('round'); renderRound(); }
-      else if (roomData.phase === 'end') { showView('end'); renderEnd(); }
-    }
-
-    function renderLobby() {
-      $('lobby-room-code').textContent = roomData.code;
-      $('lobby-player-count').textContent = playersList.length;
-      const dNames = (roomData.activeDecks || ['classic']).map(deckLabel).join(', ');
-      $('lobby-active-decks-text').textContent = dNames;
-      $('lobby-players-list').innerHTML = playersList.map(p => `
-        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800">
-          <span class="font-bold text-sm text-white truncate">${p.name} ${p.id === playerId ? '<span class="text-xs text-amber-400">(You)</span>' : ''}</span>
-          ${p.isHost ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-black uppercase">HOST</span>' : '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>'}
-        </div>
-      `).join('');
-      $('lobby-host-controls').classList.toggle('hidden', !isHost());
-      $('lobby-wait-msg').classList.toggle('hidden', isHost());
-    }
-
-    function renderSubmit() {
-      const readyCount = playersList.filter(p => p.ready).length;
-      $('submit-ready-badge').textContent = `${readyCount} / ${playersList.length} Ready`;
-      $('submit-player-chips').innerHTML = playersList.map(p => `
-        <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${p.ready ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' : 'bg-slate-900 border-slate-700 text-slate-400'}">
-          ${p.ready ? '✓ ' : ''}${p.name}
-        </span>
-      `).join('');
-      const me = getMe();
-      $('btn-lock-brags').textContent = (me && me.ready) ? 'UPDATE BRAGS (READY ✓)' : 'SAVE & MARK READY';
-      $('btn-host-start-game').classList.toggle('hidden', !isHost());
-    }
-
-    function updateSliderPhraseUI(val) {
-      const pct = Number(val);
-      const bucket = Math.floor(pct / 5) * 5;
-      $('slider-pct-display').textContent = `${pct}%`;
-      const phrases = (roomData && roomData.rebuttalPhrases) ? roomData.rebuttalPhrases : {};
-      const text = phrases[bucket] || CONVICTION_PHRASES[bucket][0];
-      $('slider-phrase-display').textContent = text;
-      if (lastBucket !== null && lastBucket !== bucket) playTone('click');
-      lastBucket = bucket;
-    }
-
-    function renderRound() {
-      const activePlayer = playersList.find(p => p.id === roomData.activePlayerId);
-      const activeName = activePlayer ? activePlayer.name : 'PLAYER';
-      $('round-player-name').textContent = activeName;
-      $('round-brag-text').textContent = `"${roomData.activeBrag || ''}"`;
-
-      if (activePlayer) {
-        const rebs = activePlayer.rebuttalsLeft ?? 0;
-        $('round-rebuttal-status').innerHTML = `Rebuttal Token: <span class="${rebs > 0 ? 'text-amber-400' : 'text-slate-500'} font-black">${rebs > 0 ? 'AVAILABLE' : 'BURNED'}</span>`;
-      }
-
-      const rival = roomData.activeRival || STOCK_RIVALS[0];
-      $('rival-card-deck').textContent = deckLabel(rival.deck || 'classic').toUpperCase();
-      $('rival-card-tag').textContent = rival.tag || 'RIVAL';
-      $('rival-card-title').textContent = rival.title;
-      $('rival-card-story').textContent = rival.story;
-
-      const inner = $('rival-flip-inner');
-      if (roomData.cardFlipped) {
-        if (lastCardIdFlipped !== rival.id) { lastCardIdFlipped = rival.id; playTone('flip'); }
-        inner.classList.add('is-flipped');
-      } else {
-        lastCardIdFlipped = null;
-        inner.classList.remove('is-flipped');
-      }
-
-      const canFlip = isHost() || isActivePlayer();
-      $('btn-flip-rival').classList.toggle('hidden', !canFlip || roomData.cardFlipped);
-      $('wait-flip-msg').classList.toggle('hidden', canFlip || roomData.cardFlipped);
-
-      const showVoting = roomData.cardFlipped && !roomData.votesRevealed && !roomData.rebuttalActive;
-      const showResults = roomData.cardFlipped && roomData.votesRevealed && !roomData.rebuttalActive;
-      const showRebuttal = roomData.rebuttalActive;
-
-      $('voting-panel').classList.toggle('hidden', !showVoting);
-      $('results-panel').classList.toggle('hidden', !showResults);
-      $('rebuttal-panel').classList.toggle('hidden', !showRebuttal);
-
-      const nonActiveCount = Math.max(0, playersList.length - 1);
-      const votesObj = roomData.votes || {};
-      const voteCount = Object.keys(votesObj).length;
-
-      if (showVoting) {
-        $('vote-progress-pill').textContent = `${voteCount} / ${nonActiveCount} Voted`;
-        const myVote = votesObj[playerId];
-        $('vote-active-msg').classList.toggle('hidden', !isActivePlayer());
-        $('vote-buttons-box').classList.toggle('hidden', isActivePlayer() || !!myVote);
-        $('vote-locked-msg').classList.toggle('hidden', isActivePlayer() || !myVote);
-        if (myVote) {
-          $('vote-locked-msg').textContent = `You voted: ${myVote === 'win' ? 'WIN' : 'HUMBLED'} — waiting for jury...`;
-        }
-        $('btn-reveal-votes').classList.toggle('hidden', !isHost());
-      }
-
-      if (showResults) {
-        const winVoters = [];
-        const loseVoters = [];
-        Object.entries(votesObj).forEach(([pid, v]) => {
-          const p = playersList.find(x => x.id === pid);
-          const nm = p ? p.name : 'Player';
-          if (v === 'win') winVoters.push(nm); else loseVoters.push(nm);
-        });
-        const winC = winVoters.length;
-        const loseC = loseVoters.length;
-        const total = Math.max(1, winC + loseC);
-        const winPct = Math.round((winC / total) * 100);
-        const playerWon = winC > loseC;
-
-        $('res-win-count').textContent = winC;
-        $('res-lose-count').textContent = loseC;
-        $('res-win-bar').style.width = `${winPct}%`;
-        $('res-lose-bar').style.width = `${100 - winPct}%`;
-        $('res-win-voters').innerHTML = winVoters.map(n => `<div>✓ ${n}</div>`).join('');
-        $('res-lose-voters').innerHTML = loseVoters.map(n => `<div>✗ ${n}</div>`).join('');
-
-        const banner = $('result-banner');
-        if (playerWon) {
-          banner.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest mb-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-          banner.textContent = `${activeName} WINS!`;
-          $('result-subtitle').textContent = 'The jury thinks they beat this Rival.';
-        } else {
-          banner.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest mb-2 bg-rose-500/20 text-rose-400 border border-rose-500/40';
-          banner.textContent = 'HUMBLED!';
-          $('result-subtitle').textContent = winC === loseC ? 'Tie goes to the Rival.' : 'The table called BS.';
-        }
-
-        const hasRebuttal = activePlayer && (activePlayer.rebuttalsLeft ?? 0) > 0;
-        const showRebDecision = !playerWon && hasRebuttal && (isActivePlayer() || isHost());
-        $('rebuttal-decision-box').classList.toggle('hidden', !showRebDecision);
-        $('btn-next-turn').classList.toggle('hidden', !(isHost() || isActivePlayer()) || showRebDecision);
-      }
-
-      if (showRebuttal) {
-        $('rebuttal-question').textContent = `How convinced are you now that ${activeName} would win?`;
-        const secs = roomData.rebuttalTimerSeconds ?? 30;
-        $('rebuttal-timer').textContent = String(secs).padStart(2, '0');
-        $('rebuttal-timer').className = `font-display text-6xl font-black tabular-nums leading-none ${secs <= 5 ? 'text-rose-400 animate-pulse' : 'text-amber-400'}`;
-
-        const isJudging = !isActivePlayer() && !roomData.rebuttalRevealed;
-        $('conviction-slider-box').classList.toggle('hidden', !isJudging);
-        $('rebuttal-active-box').classList.toggle('hidden', !isActivePlayer() || roomData.rebuttalRevealed);
-        $('btn-finish-rebuttal-now').classList.toggle('hidden', !isHost() || roomData.rebuttalRevealed);
-
-        if (isJudging) updateSliderPhraseUI($('conviction-range').value);
-
-        $('rebuttal-result-box').classList.toggle('hidden', !roomData.rebuttalRevealed);
-        if (roomData.rebuttalRevealed) {
-          const rVotes = roomData.rebuttalVotes || {};
-          const vals = Object.values(rVotes);
-          const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
-          const flipped = avg >= 50;
-
-          $('rebuttal-avg-score').textContent = `${Math.round(avg)}%`;
-          const badge = $('rebuttal-final-badge');
-          if (flipped) {
-            badge.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-            badge.textContent = 'WIN (OVERTURNED)!';
-          } else {
-            badge.className = 'inline-block px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest bg-rose-500/20 text-rose-400 border border-rose-500/40';
-            badge.textContent = 'STAYS HUMBLED';
-          }
-
-          $('rebuttal-judge-breakdown').innerHTML = Object.entries(rVotes).map(([pid, val]) => {
-            const p = playersList.find(x => x.id === pid);
-            return `<div class="flex justify-between px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
-              <span class="text-slate-300 font-semibold truncate">${p ? p.name : 'Judge'}</span>
-              <span class="font-black ${val >= 50 ? 'text-emerald-400' : 'text-rose-400'}">${val}%</span>
-            </div>`;
-          }).join('');
-
-          $('btn-next-after-rebuttal').classList.toggle('hidden', !(isHost() || isActivePlayer()));
-        }
-      }
-      syncLocalTimer();
-    }
-
-    function syncLocalTimer() {
-      clearInterval(localTimerInterval);
-      if (roomData && roomData.rebuttalActive && roomData.rebuttalTimerRunning && !roomData.rebuttalRevealed && isHost()) {
-        localTimerInterval = setInterval(async () => {
-          const next = (roomData.rebuttalTimerSeconds ?? 30) - 1;
-          if (next <= 5 && next > 0) playTone('tick');
-          if (next <= 0) {
-            clearInterval(localTimerInterval);
-            playTone('flip');
-            await patchRoom({ rebuttalTimerSeconds: 0, rebuttalTimerRunning: false, rebuttalRevealed: true });
-          } else {
-            await patchRoom({ rebuttalTimerSeconds: next });
-          }
-        }, 1000);
-      }
-    }
-
-    function renderEnd() {
-      $('end-summary-list').innerHTML = playersList.map(p => `
-        <div class="flex items-center justify-between px-4 py-3.5 rounded-xl bg-[#171b2e] border border-slate-800">
-          <div>
-            <div class="font-display font-bold text-white">${p.name}</div>
-            <div class="text-xs text-slate-400">Rebuttal: ${(p.rebuttalsLeft ?? 0) > 0 ? 'Unused' : 'Burned'}</div>
-          </div>
-          <div class="flex gap-2 text-xs font-black">
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400">${p.wins || 0} W</span>
-            <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400">${p.losses || 0} H</span>
-          </div>
-        </div>
-      `).join('');
-      $('btn-play-again').classList.toggle('hidden', !isHost());
-    }
-
-    // =========================================================================
-    // 9. DECK MANAGER & FULL-VIEW CARD PREVIEW MODAL
-    // =========================================================================
-    async function syncDeckSettingsToRoom() {
-      saveCustomState();
-      if (roomCode && isHost()) {
-        await patchRoom({ activeDecks, customCards: customCreatedCards, customSelectedIds });
-      }
-    }
-
-    function openCardPreview(cid) {
-      const card = getAllRivals().find(c => c.id === cid);
-      if (!card) return;
-      previewCardId = cid;
-      $('preview-card-deck').textContent = deckLabel(card.deck).toUpperCase();
-      $('preview-card-tag').textContent = card.tag || 'RIVAL';
-      $('preview-card-title').textContent = card.title;
-      $('preview-card-story').textContent = card.story;
-
-      const toggleBtn = $('btn-preview-toggle-custom');
-      const isCreated = card.deck === 'custom';
-      const selected = isCreated || customSelectedIds.includes(card.id);
-
-      if (isCreated) {
-        toggleBtn.disabled = true;
-        toggleBtn.textContent = 'Always in Custom Deck';
-        toggleBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 cursor-default';
-      } else {
-        toggleBtn.disabled = false;
-        if (selected) {
-          toggleBtn.textContent = 'Remove from Custom Deck';
-          toggleBtn.className = 'btn-tactile flex-1 py-2.5 px-3 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40';
-        } else {
-          toggleBtn.textContent = '+ Include in Custom Deck';
-          toggleBtn.className = 'btn-tactile flex-1 py-2.5 px-3 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-slate-950';
-        }
-      }
-      $('card-preview-modal').classList.remove('hidden');
-      playTone('click');
-    }
-
-    function renderDeckManager() {
-      const currentActive = (roomData && isHost() && roomData.activeDecks) ? roomData.activeDecks : activeDecks;
-      const customTotal = customCreatedCards.length + customSelectedIds.filter(id => STOCK_RIVALS.some(s => s.id === id)).length;
-
-      // General descriptions only (no specific card names)
-      const meta = [
-        { key: 'classic', name: 'Classic', desc: 'Wild, over-the-top legends and chaotic wildcards with huge swings in power.', count: 30 },
-        { key: 'daytoday', name: 'Day to Day', desc: 'Grounded, realistic everyday people with relatable skills and subtle advantages.', count: 30 },
-        { key: 'pastfuture', name: 'Past & Future', desc: 'Ordinary workers and rookies plucked from different eras of history and sci-fi.', count: 30 },
-        { key: 'custom', name: 'Custom Deck', desc: 'Your hand-picked favorites combined with any original cards you create.', count: customTotal }
-      ];
-
-      $('deck-toggles-list').innerHTML = meta.map(m => {
-        const isOn = currentActive.includes(m.key);
-        return `
-          <div class="p-3.5 rounded-xl bg-slate-900 border ${isOn ? 'border-amber-500/60' : 'border-slate-800'} flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-display font-bold text-white text-base">${m.name}</span>
-                <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-black">${m.count} CARDS</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5">${m.desc}</p>
-            </div>
-            <button data-deck-toggle="${m.key}" class="btn-tactile shrink-0 px-3.5 py-2 rounded-lg text-xs font-black ${isOn ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
-              ${isOn ? 'ON' : 'OFF'}
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      document.querySelectorAll('[data-deck-toggle]').forEach(btn => {
-        btn.onclick = async () => {
-          const key = btn.dataset.deckToggle;
-          if (activeDecks.includes(key)) {
-            if (activeDecks.length === 1) return showToast('Keep at least one deck ON!');
-            activeDecks = activeDecks.filter(d => d !== key);
-          } else {
-            activeDecks = [...activeDecks, key];
-          }
-          playTone('click');
-          await syncDeckSettingsToRoom();
-          renderDeckManager();
-        };
-      });
-
-      renderBrowseCards();
-      renderMyCreatedCards();
-    }
-
-    function renderBrowseCards() {
-      const filter = $('browse-deck-filter').value;
-      const all = getAllRivals();
-      const filtered = all.filter(c => {
-        if (filter === 'all') return true;
-        if (filter === 'custom_created') return c.deck === 'custom';
-        return c.deck === filter;
-      });
-      const customTotal = customCreatedCards.length + customSelectedIds.filter(id => STOCK_RIVALS.some(s => s.id === id)).length;
-      $('custom-deck-count-pill').textContent = `${customTotal} in Custom Deck`;
-
-      $('browse-cards-list').innerHTML = filtered.length ? filtered.map(c => {
-        const isCreated = c.deck === 'custom';
-        const selected = isCreated || customSelectedIds.includes(c.id);
-        return `
-          <div data-preview-card="${c.id}" class="cursor-pointer p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border ${selected ? 'border-amber-500/60' : 'border-slate-800'} flex items-start justify-between gap-3 transition">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-display font-bold text-sm text-white">${c.title}</span>
-                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-amber-400">${deckLabel(c.deck)}</span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-2">${c.story}</p>
-            </div>
-            ${isCreated
-              ? `<span class="shrink-0 text-[10px] font-bold text-emerald-400 px-2 py-1 rounded bg-emerald-500/10">Always In</span>`
-              : `<button data-toggle-card="${c.id}" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold ${selected ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${selected ? 'IN ✓' : '+ ADD'}</button>`
+        if (state.online.lobbyIntent === 'host') {
+          const code = genRoomCode();
+          state.online.roomCode = code;
+          state.online.isHost = true;
+          const roomData = {
+            status: 'lobby',
+            hostId: state.online.playerId,
+            targetScore: state.targetScore,
+            cancellationScoring: cancelToggle.checked,
+            boardFriction: parseFloat(boardSlideSlider.value) || CONFIG.BOARD_FRICTION,
+            flickPower: parseFloat(flickPowerSlider.value) || 1.0,
+            players: {
+              [state.online.playerId]: { id: state.online.playerId, name, team: 1, isHost: true, joinedAt: Date.now() }
+            },
+            game: {
+              round: 1,
+              scores: { 1: 0, 2: 0 },
+              bagsLeft: { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER },
+              activeTeam: 1,
+              activePlayerId: state.online.playerId,
+              lastThrowId: 0,
+              lastThrow: null
             }
-          </div>
-        `;
-      }).join('') : `<p class="text-center text-xs text-slate-400 py-6">No cards in this filter yet.</p>`;
-
-      document.querySelectorAll('[data-preview-card]').forEach(row => {
-        row.onclick = () => openCardPreview(row.dataset.previewCard);
-      });
-
-      document.querySelectorAll('[data-toggle-card]').forEach(btn => {
-        btn.onclick = async (e) => {
-          e.stopPropagation();
-          const cid = btn.dataset.toggleCard;
-          if (customSelectedIds.includes(cid)) {
-            customSelectedIds = customSelectedIds.filter(id => id !== cid);
-          } else {
-            customSelectedIds = [...customSelectedIds, cid];
+          };
+          await fbRequest(`rooms/${code}`, 'PUT', roomData);
+          state.online.players = roomData.players;
+          roomCodeDisplay.textContent = code;
+          lobbySetupEl.style.display = 'none';
+          lobbyRoomEl.style.display = 'block';
+          renderLobbyPlayers();
+          startOnlinePoll();
+        } else {
+          const code = (joinCodeInput.value || '').trim().toUpperCase();
+          if (code.length !== 4) {
+            lobbyStatusEl.textContent = 'Enter a valid 4-letter code.';
+            return;
           }
-          playTone('click');
-          await syncDeckSettingsToRoom();
-          renderDeckManager();
-        };
-      });
-    }
-
-    function renderMyCreatedCards() {
-      const box = $('my-created-cards-list');
-      if (!customCreatedCards.length) {
-        box.innerHTML = `<p class="text-center text-xs text-slate-400 py-2">No custom cards created yet.</p>`;
-        return;
-      }
-      box.innerHTML = customCreatedCards.map(c => `
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-start justify-between gap-2">
-          <div>
-            <div class="font-display font-bold text-sm text-white">${c.title}</div>
-            <div class="text-[11px] text-amber-400">${c.tag}</div>
-            <p class="text-xs text-slate-300 mt-1">${c.story}</p>
-          </div>
-          <button data-del-card="${c.id}" class="px-2 py-1 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold hover:bg-rose-500/30">DEL</button>
-        </div>
-      `).join('');
-
-      document.querySelectorAll('[data-del-card]').forEach(btn => {
-        btn.onclick = async () => {
-          const cid = btn.dataset.delCard;
-          customCreatedCards = customCreatedCards.filter(c => c.id !== cid);
-          playTone('click');
-          await syncDeckSettingsToRoom();
-          renderDeckManager();
-        };
-      });
-    }
-
-    // =========================================================================
-    // 10. GAMEPLAY & EVENT BINDINGS
-    // =========================================================================
-    async function saveMyBrags() {
-      const brags = [...document.querySelectorAll('.brag-input')].map(i => i.value.trim()).filter(Boolean);
-      if (!brags.length) return showToast('Write at least 1 brag!');
-      playTone('click');
-      await patchPlayer(playerId, { brags, ready: true });
-      showToast(`Saved ${brags.length} brag${brags.length > 1 ? 's' : ''}!`);
-    }
-
-    function randomizeBrags() {
-      playTone('click');
-      const shuffled = [...SAMPLE_BRAGS].sort(() => Math.random() - 0.5).slice(0, 10);
-      document.querySelectorAll('.brag-input').forEach((inp, idx) => { inp.value = shuffled[idx] || ''; });
-    }
-
-    async function startGame() {
-      if (!isHost()) return;
-      const eligible = playersList.filter(p => p.brags && p.brags.length > 0);
-      if (!eligible.length) return showToast('At least one player must save brags!');
-      playTone('flip');
-      const order = eligible.map(p => p.id).sort(() => Math.random() - 0.5);
-      await startTurn(order, 0, []);
-    }
-
-    async function startTurn(order, index, history) {
-      if (index >= order.length) {
-        await patchRoom({ phase: 'end', history });
-        return;
-      }
-      const nextPid = order[index];
-      const p = playersList.find(x => x.id === nextPid);
-      const brags = (p && p.brags && p.brags.length) ? p.brags : ['Winning random arguments'];
-      const chosenBrag = brags[Math.floor(Math.random() * brags.length)];
-      const pool = getActiveDeckPool();
-      const chosenRival = pool[Math.floor(Math.random() * pool.length)];
-
-      await patchRoom({
-        phase: 'round',
-        turnOrder: order,
-        turnIndex: index,
-        activePlayerId: nextPid,
-        activeBrag: chosenBrag,
-        activeRival: chosenRival,
-        cardFlipped: false,
-        votes: {},
-        votesRevealed: false,
-        rebuttalActive: false,
-        rebuttalPhrases: {},
-        rebuttalVotes: {},
-        rebuttalRevealed: false,
-        rebuttalTimerSeconds: 30,
-        rebuttalTimerRunning: false,
-        history
-      });
-    }
-
-    async function castVote(choice) {
-      playTone('click');
-      const votes = { ...(roomData.votes || {}), [playerId]: choice };
-      const nonActive = Math.max(0, playersList.length - 1);
-      const autoReveal = Object.keys(votes).length >= nonActive && nonActive > 0;
-      await patchRoom({ votes, votesRevealed: autoReveal });
-      if (autoReveal) {
-        const wins = Object.values(votes).filter(v => v === 'win').length;
-        const loses = Object.values(votes).filter(v => v === 'lose').length;
-        playTone(wins > loses ? 'win' : 'fail');
-      }
-    }
-
-    async function finishTurnAndAdvance(didWin, usedRebuttal, avgConviction) {
-      const activePlayer = playersList.find(p => p.id === roomData.activePlayerId);
-      const rival = roomData.activeRival;
-      if (activePlayer) {
-        await patchPlayer(activePlayer.id, {
-          wins: (activePlayer.wins || 0) + (didWin ? 1 : 0),
-          losses: (activePlayer.losses || 0) + (didWin ? 0 : 1)
-        });
-      }
-      const entry = {
-        playerName: activePlayer?.name || 'Player',
-        brag: roomData.activeBrag,
-        rival: rival?.title || 'Rival',
-        result: didWin ? 'WIN' : 'HUMBLED',
-        rebuttalUsed: !!usedRebuttal,
-        avgConviction: typeof avgConviction === 'number' ? Math.round(avgConviction) : null
-      };
-      await startTurn(roomData.turnOrder, (roomData.turnIndex || 0) + 1, [entry, ...(roomData.history || [])]);
-    }
-
-    // Bind UI Controls
-    $('btn-mute').onclick = () => {
-      isMuted = !isMuted;
-      $('icon-sound-on').classList.toggle('hidden', isMuted);
-      $('icon-sound-off').classList.toggle('hidden', !isMuted);
-    };
-    $('btn-create-room').onclick = createRoom;
-    $('btn-join-room').onclick = joinRoom;
-    $('btn-copy-code').onclick = () => {
-      const temp = document.createElement('textarea');
-      temp.value = roomData.code;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast(`Copied ${roomData.code}`);
-    };
-    $('btn-open-decks').onclick = () => { renderDeckManager(); $('deck-modal').classList.remove('hidden'); };
-    $('btn-lobby-manage-decks').onclick = () => { renderDeckManager(); $('deck-modal').classList.remove('hidden'); };
-    $('btn-close-decks').onclick = () => $('deck-modal').classList.add('hidden');
-    $('browse-deck-filter').onchange = renderBrowseCards;
-
-    document.querySelectorAll('.deck-tab').forEach(btn => {
-      btn.onclick = () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.deck-tab').forEach(b => {
-          b.className = 'deck-tab px-3.5 py-2 text-xs font-bold rounded-t-lg text-slate-300 hover:bg-slate-800';
-        });
-        btn.className = 'deck-tab px-3.5 py-2 text-xs font-bold rounded-t-lg bg-amber-500 text-slate-950';
-        $('deck-tab-decks').classList.toggle('hidden', target !== 'decks');
-        $('deck-tab-browse').classList.toggle('hidden', target !== 'browse');
-        $('deck-tab-create').classList.toggle('hidden', target !== 'create');
-      };
-    });
-
-    $('btn-save-custom-card').onclick = async () => {
-      const title = $('new-card-title').value.trim();
-      const tag = $('new-card-tag').value.trim() || 'Custom Rival';
-      const story = $('new-card-story').value.trim();
-      if (!title || !story) return showToast('Enter a title and story bio!');
-      customCreatedCards.unshift({ id: 'u_' + Date.now().toString(36), deck: 'custom', title: title.toUpperCase(), tag, story });
-      if (!activeDecks.includes('custom')) activeDecks.push('custom');
-      $('new-card-title').value = '';
-      $('new-card-tag').value = '';
-      $('new-card-story').value = '';
-      playTone('win');
-      await syncDeckSettingsToRoom();
-      renderDeckManager();
-      showToast('Added to Custom Deck!');
-    };
-
-    $('btn-close-card-preview').onclick = () => $('card-preview-modal').classList.add('hidden');
-    $('card-preview-modal').addEventListener('click', (e) => {
-      if (e.target === $('card-preview-modal')) $('card-preview-modal').classList.add('hidden');
-    });
-    $('btn-preview-toggle-custom').onclick = async () => {
-      if (!previewCardId) return;
-      if (customSelectedIds.includes(previewCardId)) {
-        customSelectedIds = customSelectedIds.filter(id => id !== previewCardId);
-      } else {
-        customSelectedIds = [...customSelectedIds, previewCardId];
-      }
-      playTone('click');
-      await syncDeckSettingsToRoom();
-      renderDeckManager();
-      openCardPreview(previewCardId);
-    };
-
-    $('btn-start-writing').onclick = () => { playTone('click'); patchRoom({ phase: 'submit' }); };
-    $('btn-randomize-brags').onclick = randomizeBrags;
-    $('btn-lock-brags').onclick = saveMyBrags;
-    $('btn-host-start-game').onclick = startGame;
-    $('btn-flip-rival').onclick = () => { playTone('flip'); patchRoom({ cardFlipped: true }); };
-    $('btn-vote-win').onclick = () => castVote('win');
-    $('btn-vote-lose').onclick = () => castVote('lose');
-    $('btn-reveal-votes').onclick = () => { playTone('flip'); patchRoom({ votesRevealed: true }); };
-
-    $('btn-burn-rebuttal').onclick = async () => {
-      playTone('flip');
-      const activePlayer = playersList.find(p => p.id === roomData.activePlayerId);
-      if (activePlayer) await patchPlayer(activePlayer.id, { rebuttalsLeft: Math.max(0, (activePlayer.rebuttalsLeft ?? 1) - 1) });
-      const initialVotes = {};
-      playersList.forEach(p => { if (p.id !== roomData.activePlayerId) initialVotes[p.id] = 50; });
-      $('conviction-range').value = 50;
-      lastBucket = null;
-      await patchRoom({
-        rebuttalActive: true,
-        rebuttalPhrases: pickRoundPhrases(),
-        rebuttalVotes: initialVotes,
-        rebuttalRevealed: false,
-        rebuttalTimerSeconds: 30,
-        rebuttalTimerRunning: true
-      });
-    };
-
-    $('conviction-range').addEventListener('input', (e) => {
-      const val = Number(e.target.value);
-      updateSliderPhraseUI(val);
-      clearTimeout(sliderSyncTimeout);
-      sliderSyncTimeout = setTimeout(() => {
-        if (roomData && roomData.rebuttalActive && !roomData.rebuttalRevealed) {
-          patchRoom({ rebuttalVotes: { ...(roomData.rebuttalVotes || {}), [playerId]: val } });
+          const room = await fbRequest(`rooms/${code}`);
+          if (!room) {
+            lobbyStatusEl.textContent = 'Room not found.';
+            return;
+          }
+          const existing = Object.values(room.players || {});
+          if (existing.length >= 4 && !room.players[state.online.playerId]) {
+            lobbyStatusEl.textContent = 'Room is full (4/4).';
+            return;
+          }
+          state.online.roomCode = code;
+          state.online.isHost = false;
+          const defaultTeam = existing.length % 2 === 0 ? 1 : 2;
+          const me = { id: state.online.playerId, name, team: defaultTeam, isHost: false, joinedAt: Date.now() };
+          await fbRequest(`rooms/${code}/players/${state.online.playerId}`, 'PUT', me);
+          state.online.players = Object.assign({}, room.players, { [me.id]: me });
+          roomCodeDisplay.textContent = code;
+          lobbySetupEl.style.display = 'none';
+          lobbyRoomEl.style.display = 'block';
+          renderLobbyPlayers();
+          startOnlinePoll();
         }
-      }, 180);
+        lobbyStatusEl.textContent = '';
+      } catch (err) {
+        lobbyStatusEl.textContent = err.message || 'Connection failed.';
+      }
+    }
+
+    async function hostStartOnlineGame() {
+      const playersArr = Object.values(state.online.players || {});
+      const team1 = playersArr.filter(p => p.team === 1);
+      const team2 = playersArr.filter(p => p.team === 2);
+      if (team1.length === 0 || team2.length === 0) {
+        roomStatusEl.textContent = 'Assign at least 1 player to each team!';
+        return;
+      }
+      const starter = team1[0].id;
+      const patch = {
+        status: 'playing',
+        'game/activeTeam': 1,
+        'game/activePlayerId': starter,
+        'game/scores': { 1: 0, 2: 0 },
+        'game/bagsLeft': { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER },
+        'game/round': 1,
+        'game/lastThrowId': 0
+      };
+      await fbRequest(`rooms/${state.online.roomCode}`, 'PATCH', patch);
+      enterOnlineGame(await fbRequest(`rooms/${state.online.roomCode}`));
+    }
+
+    function enterOnlineGame(room) {
+      state.mode = 'online';
+      state.targetScore = room.targetScore || 11;
+      state.cancellationScoring = !!room.cancellationScoring;
+      state.boardFriction = room.boardFriction || CONFIG.BOARD_FRICTION;
+      state.flickPower = room.flickPower || 1.0;
+      state.online.players = room.players || {};
+      state.scores = room.game?.scores || { 1: 0, 2: 0 };
+      state.bagsLeft = room.game?.bagsLeft || { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER };
+      state.round = room.game?.round || 1;
+      state.currentPlayer = room.game?.activeTeam || 1;
+      state.online.activePlayerId = room.game?.activePlayerId || null;
+      state.online.lastThrowId = room.game?.lastThrowId || 0;
+      state.bagsOnField = [];
+      state.isFlipped = false;
+      tableStage.classList.remove('flipped');
+      lobbyOverlayEl.classList.remove('visible');
+      startOverlayEl.classList.remove('visible');
+      gameoverOverlayEl.classList.remove('visible');
+      resizeCanvas();
+      nameP1El.textContent = 'Blue Team';
+      nameP2El.textContent = 'Red Team';
+      spawnActiveBag();
+      updateHUD();
+      const isMyTurn = state.online.activePlayerId === state.online.playerId;
+      hintBannerEl.textContent = isMyTurn ? 'Your turn! Swipe up to flick.' : 'Waiting for active player...';
+    }
+
+    function pickNextOnlinePlayerId(nextTeam) {
+      const teamPlayers = Object.values(state.online.players || {}).filter(p => p.team === nextTeam);
+      if (teamPlayers.length === 0) return state.online.activePlayerId;
+      const bagIdx = CONFIG.BAGS_PER_PLAYER - state.bagsLeft[nextTeam];
+      return teamPlayers[Math.abs(bagIdx) % teamPlayers.length].id;
+    }
+
+    async function pollRoomState() {
+      if (!state.online.roomCode) return;
+      try {
+        const room = await fbRequest(`rooms/${state.online.roomCode}`);
+        if (!room) return;
+        state.online.players = room.players || {};
+
+        if (room.status === 'lobby') {
+          renderLobbyPlayers();
+          return;
+        }
+        if (room.status === 'playing' && state.phase === 'menu') {
+          enterOnlineGame(room);
+          return;
+        }
+        if (state.mode !== 'online') return;
+
+        // Apply remote throw if someone else just threw
+        const g = room.game || {};
+        if (g.lastThrowId && g.lastThrowId !== state.online.lastThrowId && g.lastThrow) {
+          state.online.lastThrowId = g.lastThrowId;
+          if (g.lastThrow.playerId !== state.online.playerId) {
+            const t = g.lastThrow;
+            const bag = createBag(t.team);
+            bag.arch = t.arch || 'regular';
+            bag.vx = t.vx;
+            bag.vy = t.vy;
+            bag.vz = t.vz;
+            bag.vAngle = t.vAngle || 0;
+            bag.inAir = true;
+            state.bagsOnField.push(bag);
+            state.bagsLeft[t.team] = Math.max(0, state.bagsLeft[t.team] - 1);
+            state.activeBag = null;
+            state.phase = 'flying';
+            state.settleTimer = 0;
+            playWhoosh();
+            updateHUD();
+          }
+        }
+      } catch (_) {}
+    }
+
+    /*************************************************************************
+     * RESPONSIVE LAYOUT & UI
+     *************************************************************************/
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, rect.width || window.innerWidth);
+      const h = Math.max(480, rect.height || window.innerHeight);
+
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const boardH = Math.min(h * 0.44, w * 0.92);
+      const boardW = boardH * 0.56;
+      const boardX = (w - boardW) / 2;
+      const boardY = Math.max(76, h * 0.12);
+      const holeR = boardW * 0.135;
+      const holeX = w / 2;
+      const holeY = boardY + boardH * 0.22;
+      const bagSize = Math.max(30, boardW * 0.21);
+      const spawnX = w / 2;
+      const spawnY = h - Math.max(88, h * 0.13);
+
+      state.layout = { width: w, height: h, boardX, boardY, boardW, boardH, holeX, holeY, holeR, bagSize, spawnX, spawnY };
+      if (state.activeBag && state.phase === 'aiming') {
+        state.activeBag.x = spawnX;
+        state.activeBag.y = spawnY;
+        state.activeBag.size = bagSize;
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateHUD() {
+      scoreP1El.textContent = String(state.scores[1]);
+      scoreP2El.textContent = String(state.scores[2]);
+      roundPillEl.textContent = state.mode === 'online'
+        ? `${state.online.roomCode} • RND ${state.round} • TO ${state.targetScore}`
+        : `RND ${state.round} • TO ${state.targetScore}`;
+
+      cardP1El.classList.toggle('active-p1', state.currentPlayer === 1 && state.phase !== 'gameover');
+      cardP2El.classList.toggle('active-p2', state.currentPlayer === 2 && state.phase !== 'gameover');
+
+      Array.from(bagsP1El.children).forEach((dot, idx) => dot.classList.toggle('available', idx < state.bagsLeft[1]));
+      Array.from(bagsP2El.children).forEach((dot, idx) => dot.classList.toggle('available', idx < state.bagsLeft[2]));
+    }
+
+    function showToast(text, bgColor = '#111827', duration = 1000) {
+      toastEl.textContent = text;
+      toastEl.style.background = bgColor;
+      toastEl.classList.add('show');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+    }
+
+    function updateBoardSlideLabel(val) {
+      let feel = 'Medium';
+      if (val <= 0.83) feel = 'Sticky';
+      else if (val <= 0.87) feel = 'Medium';
+      else if (val <= 0.92) feel = 'Fast';
+      else feel = 'Slick';
+      slideLabelEl.textContent = `${feel} (${val.toFixed(2)})`;
+    }
+
+    function updateFlickPowerLabel(val) {
+      let feel = 'Normal';
+      if (val < 0.85) feel = 'Soft';
+      else if (val > 1.15) feel = 'Strong';
+      flickLabelEl.textContent = `${feel} (${val.toFixed(2)}x)`;
+    }
+
+    function setTargetScore(val) {
+      const parsed = Math.max(3, Math.min(99, Math.round(Number(val) || CONFIG.TARGET_SCORE)));
+      state.targetScore = parsed;
+      targetScoreLabelEl.textContent = `${parsed} pts`;
+      customTargetInput.value = String(parsed);
+      targetBtns.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.target) === parsed));
+      updateHUD();
+    }
+
+    function createBag(player) {
+      return {
+        player,
+        x: state.layout.spawnX,
+        y: state.layout.spawnY,
+        z: 0, vx: 0, vy: 0, vz: 0,
+        angle: (Math.random() - 0.5) * 0.2,
+        vAngle: 0,
+        size: state.layout.bagSize,
+        arch: state.throwArch,
+        inAir: false, onBoard: false, inHole: false, holeDropProgress: 0, scored: false
+      };
+    }
+
+    function spawnActiveBag() {
+      state.activeBag = createBag(state.currentPlayer);
+      state.phase = 'aiming';
+      hintBannerEl.style.opacity = '0.92';
+      if (state.mode === 'online') {
+        const isMyTurn = state.online.activePlayerId === state.online.playerId;
+        const ap = state.online.players[state.online.activePlayerId];
+        hintBannerEl.textContent = isMyTurn ? 'Your turn! Swipe up to flick.' : `Waiting for ${ap ? ap.name : 'opponent'}...`;
+      } else {
+        hintBannerEl.textContent = 'Swipe up on your bag to flick!';
+      }
+      updateHUD();
+    }
+
+    function clearPendingTimers() {
+      if (state.handoffTimer) { clearTimeout(state.handoffTimer); state.handoffTimer = null; }
+      if (state.gameOverTimer) { clearTimeout(state.gameOverTimer); state.gameOverTimer = null; }
+    }
+
+    function startLocalGame() {
+      ensureAudio();
+      stopOnlinePoll();
+      clearPendingTimers();
+      resizeCanvas();
+      state.mode = 'local';
+      state.scores = { 1: 0, 2: 0 };
+      state.bagsLeft = { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER };
+      state.currentPlayer = 1;
+      state.round = 1;
+      state.roundScored = false;
+      state.bagsOnField = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.cancellationScoring = cancelToggle.checked;
+      state.boardFriction = parseFloat(boardSlideSlider.value) || CONFIG.BOARD_FRICTION;
+      state.flickPower = parseFloat(flickPowerSlider.value) || 1.0;
+      state.isFlipped = false;
+      nameP1El.textContent = 'P1 Blue';
+      nameP2El.textContent = 'P2 Red';
+      tableStage.classList.remove('flipped');
+      startOverlayEl.classList.remove('visible');
+      gameoverOverlayEl.classList.remove('visible');
+      spawnActiveBag();
+      showToast('Player 1 Starts!', CONFIG.COLORS.p1.main, 900);
+    }
+
+    function isPointOnBoard(x, y) {
+      const { boardX, boardY, boardW, boardH } = state.layout;
+      return x >= boardX && x <= boardX + boardW && y >= boardY && y <= boardY + boardH;
+    }
+
+    function addFloatingText(text, x, y, color = '#ffffff') {
+      state.floatingTexts.push({ text, x, y, vy: -55, life: 1.0, color });
+    }
+
+    function burstParticles(x, y, color, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 190;
+        state.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 3 + Math.random() * 4, color, life: 1.0 });
+      }
+    }
+
+    function computeRoundPoints() {
+      const pts = { 1: 0, 2: 0 };
+      state.bagsOnField.forEach((bag) => {
+        if (bag.inHole) pts[bag.player] += 3;
+        else if (isPointOnBoard(bag.x, bag.y)) pts[bag.player] += 1;
+      });
+      return pts;
+    }
+
+    function showGameOver(winner) {
+      state.phase = 'gameover';
+      playVictoryFanfare();
+      document.getElementById('final-p1').textContent = String(state.scores[1]);
+      document.getElementById('final-p2').textContent = String(state.scores[2]);
+      document.getElementById('gameover-subtitle').textContent = `First to ${state.targetScore} points`;
+      document.getElementById('winner-title').textContent = winner === 1 ? 'Blue Team Wins!' : 'Red Team Wins!';
+      const badge = document.getElementById('winner-badge');
+      badge.textContent = winner === 1 ? 'Blue Champion' : 'Red Champion';
+      badge.style.background = winner === 1 ? CONFIG.COLORS.p1.main : CONFIG.COLORS.p2.main;
+      gameoverOverlayEl.classList.add('visible');
+    }
+
+    function triggerTurnHandoff() {
+      state.phase = 'handoff';
+      if (state.mode === 'local') {
+        state.isFlipped = !state.isFlipped;
+        tableStage.classList.toggle('flipped', state.isFlipped);
+        const pColor = state.currentPlayer === 1 ? CONFIG.COLORS.p1.main : CONFIG.COLORS.p2.main;
+        updateHUD();
+        showToast(`Player ${state.currentPlayer}'s Turn`, pColor, 900);
+      } else {
+        const ap = state.online.players[state.online.activePlayerId];
+        const pColor = state.currentPlayer === 1 ? CONFIG.COLORS.p1.main : CONFIG.COLORS.p2.main;
+        updateHUD();
+        showToast(`${ap ? ap.name : 'Next'}'s Turn`, pColor, 900);
+      }
+
+      if (state.handoffTimer) clearTimeout(state.handoffTimer);
+      state.handoffTimer = setTimeout(() => {
+        if (state.phase === 'handoff') {
+          state.roundScored = false;
+          spawnActiveBag();
+        }
+      }, state.mode === 'local' ? CONFIG.TURN_FLIP_DURATION_MS : 450);
+    }
+
+    function endRoundAndScore() {
+      if (state.roundScored) return;
+      state.roundScored = true;
+
+      const pts = computeRoundPoints();
+      let toastMsg = '';
+      let toastColor = '#111827';
+
+      if (state.cancellationScoring) {
+        if (pts[1] > pts[2]) {
+          const net = pts[1] - pts[2];
+          state.scores[1] += net;
+          toastMsg = `Blue +${net} (Net)`;
+          toastColor = CONFIG.COLORS.p1.main;
+        } else if (pts[2] > pts[1]) {
+          const net = pts[2] - pts[1];
+          state.scores[2] += net;
+          toastMsg = `Red +${net} (Net)`;
+          toastColor = CONFIG.COLORS.p2.main;
+        } else {
+          toastMsg = `Round Tied (${pts[1]}–${pts[2]})`;
+          toastColor = '#374151';
+        }
+      } else {
+        state.scores[1] += pts[1];
+        state.scores[2] += pts[2];
+        toastMsg = `RND ${state.round}: Blue +${pts[1]} | Red +${pts[2]}`;
+        toastColor = '#1f2937';
+      }
+
+      updateHUD();
+      showToast(toastMsg, toastColor, 1500);
+
+      if ((state.scores[1] >= state.targetScore || state.scores[2] >= state.targetScore) && state.scores[1] !== state.scores[2]) {
+        const winner = state.scores[1] > state.scores[2] ? 1 : 2;
+        state.phase = 'gameover';
+        state.gameOverTimer = setTimeout(() => showGameOver(winner), 1200);
+        return;
+      }
+
+      state.round += 1;
+      state.bagsLeft = { 1: CONFIG.BAGS_PER_PLAYER, 2: CONFIG.BAGS_PER_PLAYER };
+      state.bagsOnField = [];
+      state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+      if (state.mode === 'online') {
+        state.online.activePlayerId = pickNextOnlinePlayerId(state.currentPlayer);
+      }
+      triggerTurnHandoff();
+    }
+
+    function advanceTurnAfterSettle() {
+      if (state.bagsLeft[1] === 0 && state.bagsLeft[2] === 0) {
+        endRoundAndScore();
+        return;
+      }
+      const other = state.currentPlayer === 1 ? 2 : 1;
+      state.currentPlayer = state.bagsLeft[other] > 0 ? other : state.currentPlayer;
+      if (state.mode === 'online') {
+        state.online.activePlayerId = pickNextOnlinePlayerId(state.currentPlayer);
+      }
+      triggerTurnHandoff();
+    }
+
+    /*************************************************************************
+     * INPUT HANDLING
+     *************************************************************************/
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      let x = e.clientX - rect.left;
+      let y = e.clientY - rect.top;
+      if (state.isFlipped) { x = rect.width - x; y = rect.height - y; }
+      return { x, y };
+    }
+
+    function releaseFlick(e) {
+      if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
+      const pos = getPointerPos(e);
+      state.drag.active = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      const dx = pos.x - state.drag.startX;
+      const dy = pos.y - state.drag.startY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < CONFIG.MIN_FLICK_DISTANCE || dy > -14) {
+        hintBannerEl.style.opacity = '0.92';
+        return;
+      }
+
+      const elapsed = Math.max(0.05, Math.min(0.42, (performance.now() - state.drag.startTime) / 1000));
+      const rawSpeed = dist / elapsed;
+      const power = Math.min(CONFIG.MAX_FLICK_SPEED, rawSpeed * 0.85 + dist * 1.45) * state.flickPower;
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      const bag = state.activeBag;
+      if (!bag) return;
+
+      const meta = ARCH_META[state.throwArch];
+      bag.arch = state.throwArch;
+      bag.vx = nx * power * meta.vxMult;
+      bag.vy = ny * power * meta.vyMult;
+      bag.vz = Math.min(meta.vzMax, Math.max(meta.vzMin, power * CONFIG.FLIGHT_Z_SCALE * meta.vzMult));
+      bag.vAngle = (Math.random() - 0.5) * 8 + nx * 4;
+      bag.inAir = true;
+
+      state.bagsOnField.push(bag);
+      state.bagsLeft[state.currentPlayer] -= 1;
+      state.activeBag = null;
+      state.phase = 'flying';
+      state.settleTimer = 0;
+
+      if (state.mode === 'online' && state.online.roomCode) {
+        const throwId = Date.now();
+        state.online.lastThrowId = throwId;
+        fbRequest(`rooms/${state.online.roomCode}/game`, 'PATCH', {
+          lastThrowId: throwId,
+          lastThrow: {
+            playerId: state.online.playerId,
+            team: bag.player,
+            arch: bag.arch,
+            vx: bag.vx,
+            vy: bag.vy,
+            vz: bag.vz,
+            vAngle: bag.vAngle
+          }
+        }).catch(() => {});
+      }
+
+      playWhoosh();
+      updateHUD();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.phase !== 'aiming' || !state.activeBag) return;
+      if (state.mode === 'online' && state.online.activePlayerId !== state.online.playerId) return;
+      ensureAudio();
+      const pos = getPointerPos(e);
+      const dist = Math.hypot(pos.x - state.activeBag.x, pos.y - state.activeBag.y);
+      if (dist < state.layout.bagSize * 2.4 || pos.y > state.layout.height * 0.58) {
+        state.drag.active = true;
+        state.drag.pointerId = e.pointerId;
+        state.drag.startX = pos.x;
+        state.drag.startY = pos.y;
+        state.drag.currX = pos.x;
+        state.drag.currY = pos.y;
+        state.drag.startTime = performance.now();
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        hintBannerEl.style.opacity = '0';
+      }
     });
 
-    $('btn-finish-rebuttal-now').onclick = () => {
-      playTone('flip');
-      patchRoom({ rebuttalTimerSeconds: 0, rebuttalTimerRunning: false, rebuttalRevealed: true });
-    };
-    $('btn-accept-l').onclick = () => finishTurnAndAdvance(false, false, null);
-    $('btn-next-turn').onclick = () => {
-      const votes = Object.values(roomData.votes || {});
-      finishTurnAndAdvance(votes.filter(v => v === 'win').length > votes.filter(v => v === 'lose').length, false, null);
-    };
-    $('btn-next-after-rebuttal').onclick = () => {
-      const vals = Object.values(roomData.rebuttalVotes || {});
-      const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-      finishTurnAndAdvance(avg >= 50, true, avg);
-    };
-    $('btn-play-again').onclick = () => {
-      playTone('click');
-      patchRoom({ phase: 'submit', turnIndex: 0, cardFlipped: false, votesRevealed: false });
-    };
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
+      const pos = getPointerPos(e);
+      state.drag.currX = pos.x;
+      state.drag.currY = pos.y;
+    });
+    canvas.addEventListener('pointerup', releaseFlick);
+    canvas.addEventListener('pointercancel', releaseFlick);
 
-    $('btn-history').onclick = () => {
-      const list = $('history-list');
-      const hist = roomData?.history || [];
-      list.innerHTML = hist.length ? hist.map(h => `
-        <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-display font-bold text-sm text-white">${h.playerName}</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase ${h.result === 'WIN' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">
-              ${h.result}${h.rebuttalUsed ? ` • REBUTTAL (${h.avgConviction}%)` : ''}
-            </span>
-          </div>
-          <p class="text-xs text-amber-300 font-semibold">"${h.brag}"</p>
-          <p class="text-[11px] text-slate-400">vs. ${h.rival}</p>
-        </div>
-      `).join('') : `<p class="text-center text-sm text-slate-400 py-8">No matchups completed yet.</p>`;
-      $('history-modal').classList.remove('hidden');
-    };
-    $('btn-close-history').onclick = () => $('history-modal').classList.add('hidden');
+    archToggleBtn.addEventListener('click', () => {
+      const idx = ARCH_MODES.indexOf(state.throwArch);
+      state.throwArch = ARCH_MODES[(idx + 1) % ARCH_MODES.length];
+      archToggleBtn.textContent = ARCH_META[state.throwArch].label;
+      archToggleBtn.classList.toggle('reg-arch', state.throwArch === 'regular');
+      archToggleBtn.classList.toggle('high-arch', state.throwArch === 'high');
+      if (state.activeBag) state.activeBag.arch = state.throwArch;
+    });
 
-    // =========================================================================
-    // 11. SYNCHRONOUS BOOT (ZERO BLOCKING)
-    // =========================================================================
-    initBragInputs();
-    renderDeckManager();
-    showView('home');
-    initFirebaseBackground();
+    startBtn.addEventListener('click', startLocalGame);
+    rematchBtn.addEventListener('click', () => {
+      if (state.mode === 'online' && state.online.isHost) hostStartOnlineGame();
+      else startLocalGame();
+    });
+    menuBtn.addEventListener('click', () => {
+      clearPendingTimers();
+      stopOnlinePoll();
+      gameoverOverlayEl.classList.remove('visible');
+      startOverlayEl.classList.add('visible');
+      state.phase = 'menu';
+    });
+
+    openHostBtn.addEventListener('click', () => {
+      state.online.lobbyIntent = 'host';
+      lobbyTitleEl.textContent = 'Host Online Game';
+      lobbyConnectBtn.textContent = 'Create Room';
+      joinCodeWrap.style.display = 'none';
+      lobbySetupEl.style.display = 'block';
+      lobbyRoomEl.style.display = 'none';
+      lobbyStatusEl.textContent = '';
+      if (CONFIG.FIREBASE_DB_URL) fbUrlInput.value = CONFIG.FIREBASE_DB_URL;
+      else try { fbUrlInput.value = localStorage.getItem('cornhole_fb_url') || ''; } catch (_) {}
+      startOverlayEl.classList.remove('visible');
+      lobbyOverlayEl.classList.add('visible');
+    });
+
+    openJoinBtn.addEventListener('click', () => {
+      state.online.lobbyIntent = 'join';
+      lobbyTitleEl.textContent = 'Join Online Game';
+      lobbyConnectBtn.textContent = 'Join Room';
+      joinCodeWrap.style.display = 'block';
+      lobbySetupEl.style.display = 'block';
+      lobbyRoomEl.style.display = 'none';
+      lobbyStatusEl.textContent = '';
+      if (CONFIG.FIREBASE_DB_URL) fbUrlInput.value = CONFIG.FIREBASE_DB_URL;
+      else try { fbUrlInput.value = localStorage.getItem('cornhole_fb_url') || ''; } catch (_) {}
+      startOverlayEl.classList.remove('visible');
+      lobbyOverlayEl.classList.add('visible');
+    });
+
+    lobbyConnectBtn.addEventListener('click', handleLobbyConnect);
+    lobbyStartBtn.addEventListener('click', hostStartOnlineGame);
+    lobbyBackBtn.addEventListener('click', () => {
+      stopOnlinePoll();
+      lobbyOverlayEl.classList.remove('visible');
+      startOverlayEl.classList.add('visible');
+    });
+
+    boardSlideSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (!Number.isNaN(val)) { state.boardFriction = val; updateBoardSlideLabel(val); }
+    });
+    flickPowerSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (!Number.isNaN(val)) { state.flickPower = val; updateFlickPowerLabel(val); }
+    });
+    targetBtns.forEach(btn => btn.addEventListener('click', () => setTargetScore(btn.dataset.target)));
+    customTargetInput.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!Number.isNaN(val) && val >= 3 && val <= 99) {
+        state.targetScore = val;
+        targetScoreLabelEl.textContent = `${val} pts`;
+        targetBtns.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.target) === val));
+        updateHUD();
+      }
+    });
+    customTargetInput.addEventListener('blur', (e) => setTargetScore(e.target.value));
+    muteBtn.addEventListener('click', () => { state.muted = !state.muted; muteBtn.textContent = state.muted ? '🔇' : '🔊'; });
+    flipBtn.addEventListener('click', () => { state.isFlipped = !state.isFlipped; tableStage.classList.toggle('flipped', state.isFlipped); });
+
+    /*************************************************************************
+     * PHYSICS & COLLISIONS
+     *************************************************************************/
+    function resolveBagCollisions() {
+      const n = state.bagsOnField.length;
+      for (let i = 0; i < n; i++) {
+        const a = state.bagsOnField[i];
+        if (a.inAir || a.inHole) continue;
+        for (let j = i + 1; j < n; j++) {
+          const b = state.bagsOnField[j];
+          if (b.inAir || b.inHole) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = (a.size + b.size) * 0.44;
+          if (dist > 0.001 && dist < minDist) {
+            const nx = dx / dist, ny = dy / dist, overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
+            const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (rel < 0) {
+              const pushMult = Math.max(ARCH_META[a.arch || 'regular'].pushMult, ARCH_META[b.arch || 'regular'].pushMult);
+              const imp = -(1 + CONFIG.BAG_RESTITUTION) * rel * 0.5 * pushMult;
+              a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+              if (Math.abs(rel) > 35) playBagBump();
+            }
+          }
+        }
+      }
+    }
+
+    function updatePhysics(dt) {
+      const { holeX, holeY, holeR } = state.layout;
+      let anyMoving = false;
+      const bagsToRemove = [];
+
+      state.bagsOnField.forEach((bag) => {
+        if (bag.inHole) { bag.holeDropProgress = Math.min(1, bag.holeDropProgress + dt * 3.8); return; }
+        const meta = ARCH_META[bag.arch || 'regular'];
+
+        if (bag.inAir) {
+          anyMoving = true;
+          bag.x += bag.vx * dt;
+          bag.y += bag.vy * dt;
+          bag.vz -= CONFIG.GRAVITY * dt;
+          bag.z += bag.vz * dt;
+          bag.angle += bag.vAngle * dt;
+          bag.vx *= CONFIG.AIR_DRAG;
+          bag.vy *= CONFIG.AIR_DRAG;
+
+          if (bag.z <= 0) {
+            bag.z = 0;
+            bag.inAir = false;
+            bag.onBoard = isPointOnBoard(bag.x, bag.y);
+            if (bag.onBoard) {
+              playWoodThud(Math.min(1, Math.hypot(bag.vx, bag.vy) / 500));
+              bag.vx *= meta.landKeep;
+              bag.vy *= meta.landKeep;
+              bag.vAngle *= Math.max(0.2, meta.landKeep * 0.7);
+              burstParticles(bag.x, bag.y, '#e7d2b5', 6);
+            } else {
+              playWoodThud(0.35);
+              addFloatingText('OUT', bag.x, bag.y - 18, '#f87171');
+              burstParticles(bag.x, bag.y, '#9ca3af', 8);
+              bag.scored = true;
+              bagsToRemove.push(bag);
+            }
+          }
+        } else {
+          bag.x += bag.vx * dt;
+          bag.y += bag.vy * dt;
+          bag.angle += bag.vAngle * dt;
+          bag.onBoard = isPointOnBoard(bag.x, bag.y);
+
+          if (!bag.onBoard) {
+            addFloatingText('OUT', bag.x, bag.y - 18, '#f87171');
+            burstParticles(bag.x, bag.y, '#9ca3af', 8);
+            bag.scored = true;
+            bagsToRemove.push(bag);
+            return;
+          }
+
+          const friction = Math.max(0.68, state.boardFriction - meta.frictionDrop);
+          const f = Math.pow(friction, dt * 60);
+          bag.vx *= f; bag.vy *= f; bag.vAngle *= f;
+
+          const dhx = holeX - bag.x, dhy = holeY - bag.y, distHole = Math.hypot(dhx, dhy);
+          if (distHole < holeR * 1.15 && Math.hypot(bag.vx, bag.vy) < 420) {
+            const pull = (1 - distHole / (holeR * 1.15)) * CONFIG.HOLE_PULL_STRENGTH;
+            bag.vx += (dhx / (distHole || 1)) * pull * dt;
+            bag.vy += (dhy / (distHole || 1)) * pull * dt;
+          }
+          if (distHole < holeR * CONFIG.HOLE_DROP_RATIO) {
+            bag.inHole = true; bag.vx = 0; bag.vy = 0; bag.vAngle = 0;
+            bag.x = holeX; bag.y = holeY; bag.scored = true;
+            playHoleScore();
+            addFloatingText('+3!', holeX, holeY - 22, '#fde047');
+            burstParticles(holeX, holeY, '#facc15', 22);
+          }
+
+          if (Math.hypot(bag.vx, bag.vy) > CONFIG.STOP_SPEED_THRESHOLD) anyMoving = true;
+          else {
+            bag.vx = 0; bag.vy = 0; bag.vAngle = 0;
+            if (!bag.scored) { bag.scored = true; addFloatingText('+1', bag.x, bag.y - 18, '#86efac'); }
+          }
+        }
+      });
+
+      if (bagsToRemove.length > 0) state.bagsOnField = state.bagsOnField.filter(b => !bagsToRemove.includes(b));
+      resolveBagCollisions();
+
+      if (state.phase === 'flying' || state.phase === 'settling') {
+        if (!anyMoving) {
+          state.phase = 'settling';
+          state.settleTimer += dt * 1000;
+          if (state.settleTimer >= CONFIG.FLIP_DELAY_MS) advanceTurnAfterSettle();
+        } else {
+          state.settleTimer = 0;
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt * 1.9;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy * dt; ft.life -= dt * 1.05;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    /*************************************************************************
+     * CANVAS RENDERING
+     *************************************************************************/
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+
+    function drawBoard() {
+      const { boardX, boardY, boardW, boardH, holeX, holeY, holeR } = state.layout;
+      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.36)'; drawRoundedRect(boardX + 10, boardY + 14, boardW, boardH, 12); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.fillStyle = CONFIG.COLORS.woodFrame; drawRoundedRect(boardX - 4, boardY - 4, boardW + 8, boardH + 8, 13); ctx.fill();
+      const grad = ctx.createLinearGradient(boardX, boardY, boardX + boardW, boardY + boardH);
+      grad.addColorStop(0, CONFIG.COLORS.woodLight); grad.addColorStop(0.5, CONFIG.COLORS.woodMid); grad.addColorStop(1, CONFIG.COLORS.woodLight);
+      ctx.fillStyle = grad; drawRoundedRect(boardX, boardY, boardW, boardH, 10); ctx.fill();
+      ctx.save(); drawRoundedRect(boardX, boardY, boardW, boardH, 10); ctx.clip();
+      ctx.strokeStyle = 'rgba(139,94,52,0.18)'; ctx.lineWidth = 2;
+      for (let i = 1; i < 12; i++) {
+        const lx = boardX + (boardW / 12) * i;
+        ctx.beginPath(); ctx.moveTo(lx, boardY); ctx.bezierCurveTo(lx + 4, boardY + boardH * 0.33, lx - 4, boardY + boardH * 0.66, lx, boardY + boardH); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 5; drawRoundedRect(boardX + 10, boardY + 10, boardW - 20, boardH - 20, 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(boardX + boardW * 0.15, boardY + boardH); ctx.lineTo(boardX + boardW * 0.5, boardY + boardH * 0.64); ctx.lineTo(boardX + boardW * 0.85, boardY + boardH); ctx.closePath();
+      ctx.fillStyle = state.currentPlayer === 1 ? 'rgba(37,99,235,0.22)' : 'rgba(220,38,38,0.22)'; ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(holeX, holeY, holeR + 3, 0, Math.PI * 2); ctx.fillStyle = '#5c3d22'; ctx.fill();
+      const hg = ctx.createRadialGradient(holeX - holeR * 0.2, holeY - holeR * 0.2, holeR * 0.1, holeX, holeY, holeR);
+      hg.addColorStop(0, '#1a120b'); hg.addColorStop(0.75, '#090604'); hg.addColorStop(1, '#000000');
+      ctx.beginPath(); ctx.arc(holeX, holeY, holeR, 0, Math.PI * 2); ctx.fillStyle = hg; ctx.fill(); ctx.restore();
+    }
+
+    function drawBeanBag(bag) {
+      if (bag.inHole && bag.holeDropProgress >= 1) return;
+      const palette = bag.player === 1 ? CONFIG.COLORS.p1 : CONFIG.COLORS.p2;
+      const meta = ARCH_META[bag.arch || 'regular'];
+      const size = bag.size * (1 + bag.z / meta.heightDiv) * (bag.inHole ? 1 - bag.holeDropProgress * 0.72 : 1);
+      const half = size / 2;
+
+      if (!bag.inHole) {
+        ctx.save();
+        ctx.translate(bag.x + 4 + bag.z * 0.16, bag.y + 6 + bag.z * 0.24);
+        ctx.rotate(bag.angle);
+        ctx.fillStyle = `rgba(0,0,0,${Math.max(0.12, 0.34 - bag.z * 0.0011)})`;
+        drawRoundedRect(-half, -half, size, size, size * 0.22); ctx.fill(); ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(bag.x, bag.y - bag.z * 0.12);
+      ctx.rotate(bag.angle);
+      if (bag.inHole) ctx.globalAlpha = 1 - bag.holeDropProgress;
+      const grad = ctx.createLinearGradient(-half, -half, half, half);
+      grad.addColorStop(0, palette.light); grad.addColorStop(0.28, palette.main); grad.addColorStop(1, palette.dark);
+      ctx.fillStyle = grad; drawRoundedRect(-half, -half, size, size, size * 0.2); ctx.fill();
+      ctx.strokeStyle = palette.dark; ctx.lineWidth = 2; ctx.stroke();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = palette.stitch; ctx.lineWidth = 1.6;
+      const pad = size * 0.14; drawRoundedRect(-half + pad, -half + pad, size - pad * 2, size - pad * 2, size * 0.1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    function drawAimIndicator() {
+      if (!state.drag.active || !state.activeBag) return;
+      const dx = state.drag.currX - state.drag.startX, dy = state.drag.currY - state.drag.startY, dist = Math.hypot(dx, dy);
+      if (dist < 10 || dy > -6) return;
+      const len = Math.min(200, dist * 1.45), ex = state.activeBag.x + (dx / dist) * len, ey = state.activeBag.y + (dy / dist) * len;
+      ctx.save();
+      ctx.strokeStyle = ARCH_META[state.throwArch].aimColor;
+      ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.setLineDash([8, 9]);
+      ctx.beginPath(); ctx.moveTo(state.activeBag.x, state.activeBag.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+      ctx.fillStyle = state.currentPlayer === 1 ? CONFIG.COLORS.p1.light : CONFIG.COLORS.p2.light;
+      ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    }
+
+    function drawEffects() {
+      state.particles.forEach(p => { ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+      state.floatingTexts.forEach(ft => {
+        ctx.save(); ctx.globalAlpha = Math.max(0, ft.life); ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 5; ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+      });
+    }
+
+    function render() {
+      const { width, spawnY } = state.layout;
+      ctx.clearRect(0, 0, width, state.layout.height);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3; ctx.setLineDash([10, 10]);
+      ctx.beginPath(); ctx.moveTo(width * 0.14, spawnY - 36); ctx.lineTo(width * 0.86, spawnY - 36); ctx.stroke(); ctx.restore();
+      drawBoard();
+      drawAimIndicator();
+      state.bagsOnField.filter(b => !b.inAir).forEach(drawBeanBag);
+      state.bagsOnField.filter(b => b.inAir).forEach(drawBeanBag);
+      if (state.activeBag && state.phase === 'aiming') drawBeanBag(state.activeBag);
+      drawEffects();
+    }
+
+    function gameLoop(ts) {
+      if (!state.lastFrameTime) state.lastFrameTime = ts;
+      const dt = Math.min(0.05, (ts - state.lastFrameTime) / 1000);
+      state.lastFrameTime = ts;
+      updatePhysics(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      resizeCanvas();
+      updateBoardSlideLabel(parseFloat(boardSlideSlider.value) || CONFIG.BOARD_FRICTION);
+      updateFlickPowerLabel(parseFloat(flickPowerSlider.value) || 1.0);
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
   </script>
 </body>
 </html>
